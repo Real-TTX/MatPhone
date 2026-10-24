@@ -1,7 +1,7 @@
 /* MatPhone: the behaviour of the app itself. MatUi (wwwroot/ui/matui.js) does menus, dialogs, tabs, validation and pickers; this file adds what is specific to
    MatPhone: the installed app (service worker, colour of the status bar), the behaviour without a connection, the badge of the mailbox, the editor of rows
-   (function keys), the recording of a greeting with the microphone, secrets that are shown on request, and pages that refresh themselves. The web client is
-   phone.js. Everything is wired by data attributes; no inline styles anywhere. */
+   (function keys), the recording of a greeting with the microphone, secrets that are shown on request, and pages that refresh themselves. Moving between pages
+   is nav.js, the phone of the shell phone-core.js, the phone page phone.js. Everything is wired by data attributes; no inline styles anywhere. */
 (function () {
   'use strict';
 
@@ -17,6 +17,7 @@
     var text = Object.prototype.hasOwnProperty.call(texts, key) ? texts[key] : key;
     return text.replace(/\{(\d+)\}/g, function (m, i) { return args[+i] !== undefined ? String(args[+i]) : m; });
   };
+  window.MpTexts = t;
   var toast = function (message, tone) { if (window.MatUi && window.MatUi.toast) { window.MatUi.toast(message, { tone: tone || 'danger' }); } };
   var locale = root.getAttribute('data-locale') || 'en-GB';
   var shortDate = function (d) { return d.toLocaleDateString(locale); };
@@ -137,44 +138,6 @@
     }
   }, true);
 
-  // ================================================================================================ the phone window
-  // While the phone runs in its own window (phone.js, BroadcastChannel "mp-phone"), a link to the phone brings that window to the front instead of
-  // opening the phone page here; "/Phone?dial=…" also puts the number in. The phone page itself handles this on its own.
-
-  if ('BroadcastChannel' in window && !document.querySelector('[data-phone]')) {
-    var phoneChannel = new BroadcastChannel('mp-phone');
-    var phoneWindowOpen = false;
-    phoneChannel.onmessage = function (e) {
-      var m = e.data || {};
-      if (m.t === 'here') { phoneWindowOpen = true; } else if (m.t === 'gone') { phoneWindowOpen = false; }
-    };
-    phoneChannel.postMessage({ t: 'ping' });
-
-    document.addEventListener('click', function (e) {
-      if (!phoneWindowOpen || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; }
-      var link = e.target.closest && e.target.closest('a[href]');
-      if (!link) { return; }
-      var url = new URL(link.href, location.href);
-      if (url.origin !== location.origin || url.pathname.toLowerCase() !== '/phone' || url.searchParams.has('window')) { return; }
-      e.preventDefault();
-      var w = window.open('', 'mp-phone', 'popup,width=460,height=860');
-      if (!w) {
-        location.href = url.href;
-        return;
-      }
-
-      var number = url.searchParams.get('dial');
-      if (w.location.href === 'about:blank') {
-        // the window was closed meanwhile: open it again, with the number
-        w.location.href = '/Phone?window=1' + (number ? '&dial=' + encodeURIComponent(number) : '');
-      } else if (number) {
-        phoneChannel.postMessage({ t: 'fill', number: number });
-      }
-
-      w.focus();
-    });
-  }
-
   // ================================================================================================ the badge of the mailbox
 
   function refreshBadge() {
@@ -224,13 +187,22 @@
     secret.setAttribute('data-shown', shown ? 'false' : 'true');
   });
 
+  // The page anew: soft in the shell (nav.js keeps the calls), else the browser's reload.
+  function reloadPage() {
+    if (window.MpNav) { window.MpNav.reload(); } else { location.reload(); }
+  }
+
   // A status page reloads itself every n seconds (data-auto-refresh), only while it is in front and nothing is being typed.
-  var refresh = $('[data-auto-refresh]');
-  if (refresh) {
+  var refreshTimer = null;
+  function autoRefresh(scope) {
+    clearInterval(refreshTimer);
+    refreshTimer = null;
+    var refresh = $('[data-auto-refresh]', scope);
+    if (!refresh) { return; }
     var seconds = Math.max(5, +refresh.getAttribute('data-auto-refresh') || 15);
-    setInterval(function () {
+    refreshTimer = setInterval(function () {
       var active = doc.activeElement;
-      if (!doc.hidden && navigator.onLine && !(active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName))) { location.reload(); }
+      if (!doc.hidden && navigator.onLine && !(active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName))) { reloadPage(); }
     }, seconds * 1000);
   }
 
@@ -245,11 +217,13 @@
     var url = new URL(window.location.href);
     if (url.searchParams.get('tab') !== key) { url.searchParams.set('tab', key); history.replaceState(history.state, '', url.toString()); }
   }
-  $$('[data-tabs]').forEach(function (group) {
-    if (!$('[data-tab]', group)) { return; }
-    group.addEventListener('click', function () { setTimeout(function () { keepTab(group); }, 0); });
-    group.addEventListener('keyup', function () { keepTab(group); });
-  });
+  function keepTabs(scope) {
+    $$('[data-tabs]', scope).forEach(function (group) {
+      if (!$('[data-tab]', group)) { return; }
+      group.addEventListener('click', function () { setTimeout(function () { keepTab(group); }, 0); });
+      group.addEventListener('keyup', function () { keepTab(group); });
+    });
+  }
 
   // ================================================================================================ rows (the editor of function keys)
 
@@ -334,7 +308,9 @@
     return new Blob([bytes], { type: 'audio/wav' });
   }
 
-  $$('[data-greeting-recorder]').forEach(function (box) {
+  function greetingRecorders(scope) { $$('[data-greeting-recorder]', scope).forEach(greetingRecorder); }
+
+  function greetingRecorder(box) {
     var id = box.getAttribute('data-greeting-recorder');
     var max = (+box.getAttribute('data-max-seconds') || 60) * 1000;
     var start = $('[data-record-start]', box);
@@ -391,13 +367,26 @@
       button.disabled = true;
       fetch('/greeting/' + encodeURIComponent(id), { method: 'POST', credentials: 'same-origin', headers: { 'RequestVerificationToken': csrf() }, body: form })
         .then(function (response) {
-          if (response.ok) { toast(t('Js.Greeting.Saved'), 'success'); setTimeout(function () { location.reload(); }, 600); return; }
+          if (response.ok) { toast(t('Js.Greeting.Saved'), 'success'); setTimeout(reloadPage, 600); return; }
           return response.json().then(function (body) { throw new Error(body && body.error || t('Js.Failed')); });
         })
         .catch(function (err) { toast(err.message || t('Js.Failed')); })
         .then(function () { button.disabled = false; });
     });
-  });
+  }
+
+  // ================================================================================================ what a page sets up
+
+  // Once for the page the browser loaded, and again for every page nav.js swaps in (MatUi has refreshed it already).
+  function setUp(scope) {
+    keepTabs(scope);
+    autoRefresh(scope);
+    greetingRecorders(scope);
+  }
+
+  setUp(doc);
+  doc.addEventListener('mp:leave', function () { clearInterval(refreshTimer); refreshTimer = null; });
+  doc.addEventListener('mp:page', function (e) { setUp(e.detail.main); });
 })();
 
 // Scrollbars are only visible while something scrolls: the class is set on the scrolled element and removed a moment later.

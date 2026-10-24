@@ -8,7 +8,7 @@
     };
 }
 
-<form class="mat-form" method="post" asp-page-handler="" novalidate>
+<form class="mat-form" method="post" asp-page-handler="" asp-route-id="@Model.Id" novalidate>
     <input type="hidden" name="Id" value="@Model.Id" />
     <mp-summary />
     @if (Model.Test is not null)

@@ -9,7 +9,7 @@
     };
 }
 
-<form class="mat-form" method="post" asp-page-handler="" novalidate>
+<form class="mat-form" method="post" asp-page-handler="" asp-route-id="@Model.Id" novalidate>
     <mp-summary />
     <mp-card title="@L["Mailboxes.Mailbox"]" icon="voicemail">
         <div class="mat-form__grid">

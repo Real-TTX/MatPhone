@@ -111,9 +111,6 @@ html.is-offline .mp-needs-online { opacity: .55; }
 @media (min-width: 960px) { .mp-phone { grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr); } }
 .mp-phone__main, .mp-phone__side { display: grid; gap: var(--mat-space-4); min-width: 0; }
 /* The phone in its own window (/Phone?window=1): one column, less room around it. */
-.mp-bare:has(.mp-phone--window) { padding-block: var(--mat-space-4); }
-.mp-bare .mp-phone__head { margin-bottom: var(--mat-space-4); }
-.mp-phone__elsewhere .mat-btn-row { margin-top: var(--mat-space-3); }
 @media (min-width: 1300px) { .mp-phone__side { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mp-phone__side > :first-child, .mp-phone__side > [data-keys-card] { grid-column: 1 / -1; } }
 
 /* The number field and the pad: large targets, the digits big, the letters small below them, as on a phone. */
@@ -134,8 +131,14 @@ html.is-offline .mp-needs-online { opacity: .55; }
 .mp-dial__call { flex: 1; justify-content: center; }
 
 /* A call: who, its state and its time, the actions in one row (they wrap on a phone). */
-.mp-calls { display: grid; gap: var(--mat-space-3); }
-.mp-calls:empty { display: none; }
+/* The call manager of the shell (_CallManager, phone-core.js): the cards float at the top right, below the top bar, above every page; on a phone across the top. */
+.mp-callmgr { position: fixed; z-index: var(--mat-z-topbar); top: calc(var(--mat-topbar-h) + var(--mat-safe-top, 0px) + var(--mat-space-3)); right: max(var(--mat-space-4), var(--mat-safe-right)); width: min(26rem, calc(100vw - 2 * var(--mat-space-4))); display: grid; gap: var(--mat-space-3); pointer-events: none; }
+.mp-callmgr:not(.has-calls) { display: none; }
+.mp-callmgr .mp-call { pointer-events: auto; box-shadow: var(--mat-shadow-3); }
+@media (max-width: 599px) { .mp-callmgr { left: var(--mat-space-2); right: var(--mat-space-2); width: auto; top: calc(var(--mat-topbar-h) + var(--mat-safe-top, 0px) + var(--mat-space-2)); } }
+.mp-call__hangup { margin-left: auto; }
+/* While nav.js loads the next page, the current one says so quietly. */
+.is-navigating #main { opacity: .6; transition: opacity .15s ease .15s; }
 .mp-call__head { display: flex; align-items: center; gap: var(--mat-space-3); flex-wrap: wrap; }
 .mp-call__who { flex: 1; min-width: 8rem; display: grid; gap: 2px; }
 .mp-call__name { font-size: var(--mat-fs-lg); overflow-wrap: anywhere; }

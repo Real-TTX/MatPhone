@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using MatPhone.Business;
 using MatPhone.Configuration;
 using MatPhone.Data;
@@ -67,6 +68,7 @@ public sealed class PagesTests : IClassFixture<AppFixture>
         ];
 
         var failures = new List<string>();
+        var lostIds = new List<string>();
         foreach (var url in urls)
         {
             var response = await client.GetAsync(url);
@@ -75,9 +77,18 @@ public sealed class PagesTests : IClassFixture<AppFixture>
             {
                 failures.Add($"{(int)response.StatusCode} {url}");
             }
+
+            // the form of a record posts back to that record: an action without its id would save a new one
+            if (Regex.Match(url, @"[?&]id=(\d+)") is { Success: true } id
+                && Regex.Match(text, "<form class=\"mat-form\"[^>]*action=\"([^\"]*)\"") is { Success: true } action
+                && !action.Groups[1].Value.Contains("id=" + id.Groups[1].Value, StringComparison.Ordinal))
+            {
+                lostIds.Add($"{url} posts to {action.Groups[1].Value}");
+            }
         }
 
         Assert.True(failures.Count == 0, "Pages that failed: " + string.Join(", ", failures));
+        Assert.True(lostIds.Count == 0, "Forms that lose the id of their record: " + string.Join(", ", lostIds));
 
         // the export of the call log
         var csv = await client.GetAsync("/Admin/Logs/Calls?handler=Csv");

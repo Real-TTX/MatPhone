@@ -1,18 +1,10 @@
 @page
 @model MatPhone.Pages.PhoneModel
 @*
-    The web client. The markup is the frame: phone.js fills the calls, the keys, the colleagues and the recent calls from the JSON block and the WebSocket, and
-    writes every text from the templates and data-* attributes here (no text in the script that the page cannot translate).
+    The phone page. The markup is the frame: phone.js fills my state, the keys, the colleagues and the recent calls from the JSON block and the phone of the
+    shell (phone-core.js), and writes every text from the data-* attributes here. The calls themselves are cards of the shell (_CallManager): they stay when
+    the page changes.
 *@
-@{
-    if (Model.InWindow)
-    {
-        Layout = "_Bare";
-    }
-}
-@section Scripts {
-    <script src="~/js/phone.js" asp-append-version="true"></script>
-}
 
 <div class="mat-page__head mp-phone__head">
     <div class="mat-page__title">
@@ -20,10 +12,6 @@
         <p class="mat-page__sub" data-phone-me></p>
     </div>
     <div class="mp-phone__status">
-        @if (!Model.InWindow)
-        {
-            <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm mp-phone__popout" data-phone-popout hidden data-tip="@L["Phone.Popout.Hint"]">@Ui.Icon("popout")<span>@L["Phone.Popout"]</span></button>
-        }
         <span class="mat-pill mat-pill--plain" data-phone-connection role="status" aria-live="polite"
               data-text-connecting="@L["Phone.Connecting"]" data-text-online="@L["Phone.Online"]" data-text-offline="@L["Phone.Offline"]">@L["Phone.Connecting"]</span>
     </div>
@@ -37,24 +25,7 @@
 
 <script type="application/json" id="mp-phone-data">@Html.Raw(Model.Data)</script>
 
-<div class="mat-alert mat-alert--info mp-phone__elsewhere" role="status" data-phone-elsewhere hidden>
-    @Ui.Icon("popout")
-    <div class="mat-alert__body">
-        @L["Phone.InWindow"]
-        <div class="mat-btn-row">
-            <button type="button" class="mat-btn mat-btn--primary" data-phone-show>@Ui.Icon("phone")<span>@L["Phone.InWindow.Show"]</span></button>
-            <button type="button" class="mat-btn mat-btn--secondary" data-phone-take>@L["Phone.InWindow.Here"]</button>
-        </div>
-    </div>
-</div>
-
-<div class="mp-phone@(Model.InWindow ? " mp-phone--window" : "")" data-phone @(Model.InWindow ? "data-phone-window" : "")
-     data-text-incoming="@L["Phone.Incoming"]" data-text-outgoing="@L["Phone.Outgoing"]" data-text-ringing="@L["Phone.Ringing"]" data-text-connected="@L["Phone.Connected"]"
-     data-text-held="@L["Phone.Held"]" data-text-remote-held="@L["Phone.RemoteHeld"]" data-text-ended="@L["Phone.Ended"]" data-text-unknown="@L["Phone.Unknown"]"
-     data-text-mic-denied="@L["Phone.MicDenied"]" data-text-no-mic="@L["Phone.NoMic"]" data-text-popout-blocked="@L["Phone.Popout.Blocked"]" data-text-transfer-prompt="@L["Phone.Transfer.Prompt"]" data-text-transfer-title="@L["Phone.Transfer"]"
-     data-text-transfer-failed="@L["Phone.Transfer.Failed"]" data-text-pickup-failed="@L["Phone.Pickup.Failed"]" data-text-not-allowed="@L["Phone.NotAllowed"]"
-     data-text-busy="@L["Phone.Reason.Busy"]" data-text-unavailable="@L["Phone.Reason.Unavailable"]" data-text-notfound="@L["Phone.Reason.NotFound"]"
-     data-text-forbidden="@L["Phone.Reason.Forbidden"]" data-text-failed="@L["Phone.Reason.Failed"]" data-text-call-from="@L["Phone.Notification.From"]"
+<div class="mp-phone" data-phone
      data-text-presence-idle="@L["Labels.Presence.Idle"]" data-text-presence-ringing="@L["Labels.Presence.Ringing"]" data-text-presence-busy="@L["Labels.Presence.Busy"]"
      data-text-presence-dnd="@L["Labels.Presence.DoNotDisturb"]" data-text-presence-offline="@L["Labels.Presence.Offline"]"
      data-text-call="@L["Phone.Call"]" data-text-pickup="@L["Phone.Pickup"]" data-text-group-on="@L["Phone.Group.On"]" data-text-group-off="@L["Phone.Group.Off"]"
@@ -84,8 +55,6 @@
                 </form>
             </div>
         </section>
-
-        <section class="mp-calls" aria-label="@L["Phone.Calls"]" aria-live="polite" data-calls></section>
     </div>
 
     <div class="mp-phone__side">
@@ -127,38 +96,4 @@
             </div>
         </section>
     </div>
-
-    <template data-call-template>
-        <article class="mat-card mp-call" data-call>
-            <div class="mat-card__body">
-                <div class="mp-call__head">
-                    <span class="mat-avatar mat-avatar--lg" aria-hidden="true" data-call-avatar></span>
-                    <div class="mp-call__who">
-                        <strong class="mp-call__name" data-call-name></strong>
-                        <span class="mat-muted mp-call__number" data-call-number></span>
-                    </div>
-                    <span class="mat-pill" data-call-state></span>
-                    <span class="mp-call__timer mat-mono" data-call-timer></span>
-                </div>
-                <div class="mp-call__actions" data-call-ringing>
-                    <button type="button" class="mat-btn mat-btn--primary mp-call__accept" data-call-accept>@Ui.Icon("phone")<span>@L["Phone.Accept"]</span></button>
-                    <button type="button" class="mat-btn mat-btn--danger" data-call-reject>@Ui.Icon("phone-off")<span>@L["Phone.Reject"]</span></button>
-                </div>
-                <div class="mp-call__actions" data-call-active hidden>
-                    <button type="button" class="mat-btn mat-btn--secondary" data-call-mute aria-pressed="false">@Ui.Icon("mic-off")<span>@L["Phone.Mute"]</span></button>
-                    <button type="button" class="mat-btn mat-btn--secondary" data-call-hold aria-pressed="false">@Ui.Icon("pause")<span>@L["Phone.Hold"]</span></button>
-                    <button type="button" class="mat-btn mat-btn--secondary" data-call-keypad aria-pressed="false">@Ui.Icon("dialpad")<span>@L["Phone.Keypad"]</span></button>
-                    <button type="button" class="mat-btn mat-btn--secondary" data-call-transfer>@Ui.Icon("transfer")<span>@L["Phone.Transfer"]</span></button>
-                    <button type="button" class="mat-btn mat-btn--danger" data-call-hangup>@Ui.Icon("phone-off")<span>@L["Phone.Hangup"]</span></button>
-                </div>
-                <div class="mp-pad mp-pad--small" role="group" aria-label="@L["Phone.Keypad"]" data-call-pad hidden>
-                    @foreach (var key in new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#" })
-                    {
-                        <button type="button" class="mp-pad__key" data-dtmf="@key"><span class="mp-pad__digit">@key</span></button>
-                    }
-                </div>
-                <audio data-call-audio autoplay></audio>
-            </div>
-        </article>
-    </template>
 </div>

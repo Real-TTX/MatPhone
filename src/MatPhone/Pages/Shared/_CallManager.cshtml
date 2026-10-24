@@ -1,0 +1,46 @@
+@*
+    The calls of the browser phone (phone-core.js), on every page of the shell: the cards float above the page and stay while the page beneath changes
+    (nav.js swaps only the page). The texts of the cards are the data-text-* here, in the language of the person; the card is the template.
+*@
+<section class="mp-callmgr" aria-label="@L["Phone.Calls"]" aria-live="polite" data-call-manager
+         data-text-incoming="@L["Phone.Incoming"]" data-text-outgoing="@L["Phone.Outgoing"]" data-text-ringing="@L["Phone.Ringing"]" data-text-connected="@L["Phone.Connected"]"
+         data-text-held="@L["Phone.Held"]" data-text-remote-held="@L["Phone.RemoteHeld"]" data-text-ended="@L["Phone.Ended"]" data-text-unknown="@L["Phone.Unknown"]"
+         data-text-mic-denied="@L["Phone.MicDenied"]" data-text-no-mic="@L["Phone.NoMic"]" data-text-transfer-prompt="@L["Phone.Transfer.Prompt"]" data-text-transfer-title="@L["Phone.Transfer"]"
+         data-text-transfer-failed="@L["Phone.Transfer.Failed"]" data-text-pickup-failed="@L["Phone.Pickup.Failed"]" data-text-not-allowed="@L["Phone.NotAllowed"]"
+         data-text-busy="@L["Phone.Reason.Busy"]" data-text-unavailable="@L["Phone.Reason.Unavailable"]" data-text-notfound="@L["Phone.Reason.NotFound"]"
+         data-text-forbidden="@L["Phone.Reason.Forbidden"]" data-text-failed="@L["Phone.Reason.Failed"]" data-text-call-from="@L["Phone.Notification.From"]"
+         data-text-leave="@L["Phone.LeaveCall"]" data-text-leave-ok="@L["Phone.LeaveCall.Ok"]">
+    <template data-call-template>
+        <article class="mat-card mp-call" data-call>
+            <div class="mat-card__body">
+                <div class="mp-call__head">
+                    <span class="mat-avatar mat-avatar--lg" aria-hidden="true" data-call-avatar></span>
+                    <div class="mp-call__who">
+                        <strong class="mp-call__name" data-call-name></strong>
+                        <span class="mat-muted mp-call__number" data-call-number></span>
+                    </div>
+                    <span class="mat-pill" data-call-state></span>
+                    <span class="mp-call__timer mat-mono" data-call-timer></span>
+                </div>
+                <div class="mp-call__actions" data-call-ringing>
+                    <button type="button" class="mat-btn mat-btn--primary mp-call__accept" data-call-accept>@Ui.Icon("phone")<span>@L["Phone.Accept"]</span></button>
+                    <button type="button" class="mat-btn mat-btn--danger" data-call-reject>@Ui.Icon("phone-off")<span>@L["Phone.Reject"]</span></button>
+                </div>
+                <div class="mp-call__actions" data-call-active hidden>
+                    <button type="button" class="mat-btn mat-btn--secondary mat-btn--icon" data-call-mute aria-pressed="false" aria-label="@L["Phone.Mute"]" data-tip="@L["Phone.Mute"]">@Ui.Icon("mic-off")</button>
+                    <button type="button" class="mat-btn mat-btn--secondary mat-btn--icon" data-call-hold aria-pressed="false" aria-label="@L["Phone.Hold"]" data-tip="@L["Phone.Hold"]">@Ui.Icon("pause")</button>
+                    <button type="button" class="mat-btn mat-btn--secondary mat-btn--icon" data-call-keypad aria-pressed="false" aria-label="@L["Phone.Keypad"]" data-tip="@L["Phone.Keypad"]">@Ui.Icon("dialpad")</button>
+                    <button type="button" class="mat-btn mat-btn--secondary mat-btn--icon" data-call-transfer aria-label="@L["Phone.Transfer"]" data-tip="@L["Phone.Transfer"]">@Ui.Icon("transfer")</button>
+                    <button type="button" class="mat-btn mat-btn--danger mp-call__hangup" data-call-hangup>@Ui.Icon("phone-off")<span>@L["Phone.Hangup"]</span></button>
+                </div>
+                <div class="mp-pad mp-pad--small" role="group" aria-label="@L["Phone.Keypad"]" data-call-pad hidden>
+                    @foreach (var key in new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#" })
+                    {
+                        <button type="button" class="mp-pad__key" data-dtmf="@key"><span class="mp-pad__digit">@key</span></button>
+                    }
+                </div>
+                <audio data-call-audio autoplay></audio>
+            </div>
+        </article>
+    </template>
+</section>

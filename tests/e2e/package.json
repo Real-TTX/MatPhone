@@ -4,7 +4,7 @@
   "description": "Browser checks of MatPhone against a running stack (Playwright with the installed Edge or Chrome).",
   "scripts": {
     "call": "node call.js http://localhost:6050",
-    "window": "node window.js http://localhost:6050"
+    "nav": "node nav.js http://localhost:6050"
   },
   "dependencies": {
     "playwright-core": "^1.55.0"

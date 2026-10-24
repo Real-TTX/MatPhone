@@ -6,7 +6,7 @@
     var isNew = Model.Account is null;
 }
 
-<form class="mat-form" method="post" asp-page-handler="" novalidate>
+<form class="mat-form" method="post" asp-page-handler="" asp-route-id="@Model.Id" novalidate>
     <mp-summary />
     <input type="hidden" name="Tab" value="@Model.Tab" />
     <mp-tabs id="user" label="@L["Admin.Users.Account"]" selected="@Model.Tab">

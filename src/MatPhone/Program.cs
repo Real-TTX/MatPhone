@@ -324,6 +324,29 @@ app.MapPost("/greeting/{id:long}", async (long id, HttpContext http, IAntiforger
 app.MapGet("/api/voicemail/count", async (MpDbContext db, ICurrentUser user)
     => Results.Ok(new { unread = await Mailboxes.NewCountAsync(db, Actor.From(user)) })).RequireAuthorization("SignedIn");
 
+// What the phone of the shell (phone-core.js) needs to start on any page: may this person phone in the browser, who is it, the names of the colleagues
+// (for the name on a call card) and the prefix of an outside line.
+app.MapGet("/api/phone", async (HttpContext http, MpDbContext db, ICurrentUser user, ConfigStore config) =>
+{
+    var actor = Actor.From(user);
+    var me = actor.Me;
+    var ct = http.RequestAborted;
+    var person = await Users.LoadAsync(db, actor, me, ct);
+    if (person is null || !person.WebClientEnabled)
+    {
+        return Results.Ok(new { allowed = false });
+    }
+
+    var colleagues = await Users.DirectoryAsync(db, actor, ct);
+    return Results.Ok(new
+    {
+        allowed = true,
+        me = new { id = me, name = person.DisplayName, extension = await Users.PrimaryExtensionAsync(db, me, ct), dnd = person.DoNotDisturb, forward = person.ForwardAlways },
+        colleagues = colleagues.Where(c => c.Id != me).Select(c => new { id = c.Id, name = c.Name, extension = c.Extension }),
+        prefix = config.Current.Telephony.OutsideLinePrefix,
+    });
+}).RequireAuthorization("SignedIn");
+
 app.MapRazorPages();
 
 await app.RunAsync();
