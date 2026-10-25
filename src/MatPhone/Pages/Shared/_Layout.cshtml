@@ -88,14 +88,11 @@
                 </nav>
                 <div class="mat-topbar__actions">
                     @await RenderSectionAsync("TopbarActions", required: false)
-                    @if (shell.Unread is { } unread)
-                    {
-                        <a class="mat-btn mat-btn--ghost mat-btn--icon mp-bell" href="/Voicemail" data-tip="@L["Shell.Voicemail"]" aria-label="@(unread > 0 ? L["Shell.VoicemailUnread", unread] : L["Shell.Voicemail"])">
-                            @Ui.Icon("voicemail")
-                            @if (unread > 0) { <span class="mat-badge mp-bell__count" aria-hidden="true">@(unread > 99 ? "99+" : unread.ToString())</span> }
-                        </a>
-                    }
                 </div>
+                @if (shell.Unread is not null)
+                {
+                    <partial name="_TopPhone" />
+                }
             </header>
 
             @* Shown by app.js while there is no connection; the page stays usable to read, saving waits for the connection. *@
@@ -173,6 +170,7 @@
     <script src="~/js/app.js" asp-append-version="true"></script>
     <script src="~/js/nav.js" asp-append-version="true"></script>
     <script src="~/js/phone-core.js" asp-append-version="true"></script>
+    <script src="~/js/phone-top.js" asp-append-version="true"></script>
     <script src="~/js/phone.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

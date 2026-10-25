@@ -45,6 +45,12 @@ public sealed class ActiveCall
 
     public MediaBridge? Bridge { get; set; }
 
+    /// <summary>Where the call goes instead of ringing on: a person sent it on while it rang ("Umleiten", "an die Mailbox"). The round ends at once.</summary>
+    public Route? Redirect { get; set; }
+
+    /// <summary>The users who sent the call on themselves (<see cref="Redirect"/>): for them it is no missed call.</summary>
+    public ConcurrentDictionary<long, bool> HandledBy { get; } = new();
+
     /// <summary>The legs that ring right now (the panels show them, a pickup takes one of their calls).</summary>
     public ConcurrentDictionary<string, Leg> Ringing { get; } = new();
 

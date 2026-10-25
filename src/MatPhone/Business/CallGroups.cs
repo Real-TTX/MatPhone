@@ -52,6 +52,8 @@ public sealed class CallGroupInput
 /// <summary>What the engine and the panels need to know about a member of a group.</summary>
 public sealed record GroupMembership(long GroupId, string GroupName, string? Number, bool IsLoggedIn);
 
+public sealed record GroupEntry(long Id, string Name, string? Extension);
+
 /// <summary>Call groups: a number rings their logged-in members by a strategy. Administrators change them; members log themselves in and out.</summary>
 public static class CallGroups
 {
@@ -203,6 +205,16 @@ public static class CallGroups
             .Select(m => new GroupMembership(m.CallGroupId, m.CallGroup!.Name,
                 db.PhoneNumber.Where(n => n.CallGroupId == m.CallGroupId && n.Target == TargetKind.Group && n.Kind == NumberKind.Internal).Select(n => n.Number).FirstOrDefault(),
                 m.IsLoggedIn))
+            .ToListAsync(ct);
+    }
+
+    /// <summary>Every group with its internal number, for everybody who is signed in (the search of the top bar calls groups too).</summary>
+    public static async Task<List<GroupEntry>> DirectoryAsync(MpDbContext db, Actor actor, CancellationToken ct = default)
+    {
+        actor.RequireSignedIn();
+        return await db.CallGroup.AsNoTracking().OrderBy(g => g.Name)
+            .Select(g => new GroupEntry(g.Id, g.Name,
+                db.PhoneNumber.Where(n => n.CallGroupId == g.Id && n.Target == TargetKind.Group && n.Kind == NumberKind.Internal).Select(n => n.Number).FirstOrDefault()))
             .ToListAsync(ct);
     }
 

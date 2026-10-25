@@ -90,7 +90,16 @@ public static class CallLog
 
     /// <summary>Calls the person did not take since <paramref name="since"/> (another member of a group took it: not missed).</summary>
     public static Task<int> MissedSinceAsync(MpDbContext db, Actor actor, DateTime since, CancellationToken ct = default)
-        => Mine(db, actor).CountAsync(c => !c.IsCaller && c.StartDate >= since && (c.Result == CallResult.Missed || c.Result == CallResult.Voicemail), ct);
+        => Mine(db, actor).CountAsync(c => !c.IsCaller && !c.Answered && c.StartDate >= since && (c.Result == CallResult.Missed || c.Result == CallResult.Voicemail), ct);
+
+    /// <summary>The calls a person missed since <paramref name="since"/>, newest first (the bell of the top bar).</summary>
+    public static async Task<List<CallView>> MissedAsync(MpDbContext db, Actor actor, DateTime since, int count, CancellationToken ct = default)
+        => await Mine(db, actor).Where(c => !c.IsCaller && !c.Answered && c.StartDate >= since && (c.Result == CallResult.Missed || c.Result == CallResult.Voicemail))
+            .OrderByDescending(c => c.StartDate).Take(count).ToListAsync(ct);
+
+    /// <summary>The number the person dialled last (the redial button), or null.</summary>
+    public static async Task<string?> LastDialledAsync(MpDbContext db, Actor actor, CancellationToken ct = default)
+        => await Mine(db, actor).Where(c => c.IsCaller && c.CalledNumber != null).OrderByDescending(c => c.StartDate).Select(c => c.CalledNumber).FirstOrDefaultAsync(ct);
 
     public static async Task<CallRecord?> LoadAsync(MpDbContext db, Actor actor, long id, CancellationToken ct = default)
     {

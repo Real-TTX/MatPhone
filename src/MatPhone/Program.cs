@@ -338,12 +338,40 @@ app.MapGet("/api/phone", async (HttpContext http, MpDbContext db, ICurrentUser u
     }
 
     var colleagues = await Users.DirectoryAsync(db, actor, ct);
+    var groups = await CallGroups.DirectoryAsync(db, actor, ct);
+    var keys = await KeyTemplates.EffectiveAsync(db, actor, me, ct: ct);
     return Results.Ok(new
     {
         allowed = true,
         me = new { id = me, name = person.DisplayName, extension = await Users.PrimaryExtensionAsync(db, me, ct), dnd = person.DoNotDisturb, forward = person.ForwardAlways },
         colleagues = colleagues.Where(c => c.Id != me).Select(c => new { id = c.Id, name = c.Name, extension = c.Extension }),
+        groups = groups.Where(g => g.Extension is not null).Select(g => new { id = g.Id, name = g.Name, extension = g.Extension }),
+        // the people on the busy lamp keys are the VIPs of the top bar (in the order of the keys)
+        vips = keys.Where(k => k.Kind == KeyKind.BusyLamp && k.TargetUserId is not null && k.TargetUserId != me).Select(k => new { id = k.TargetUserId, label = k.Label }).DistinctBy(k => k.id).Take(8),
+        lastDialled = await CallLog.LastDialledAsync(db, actor, ct),
         prefix = config.Current.Telephony.OutsideLinePrefix,
+    });
+}).RequireAuthorization("SignedIn");
+
+// The bell of the top bar: the calls missed in the last days and the new mailbox messages. What was seen is the browser's (as in other UCC clients).
+app.MapGet("/api/phone/bell", async (HttpContext http, MpDbContext db, ICurrentUser user, TimeProvider clock, ConfigStore config) =>
+{
+    var actor = Actor.From(user);
+    var ct = http.RequestAborted;
+    var plan = PhoneNumbers.Plan(config.Current.Telephony);
+    var missed = await CallLog.MissedAsync(db, actor, clock.GetUtcNow().UtcDateTime.AddDays(-7), 20, ct);
+    return Results.Ok(new
+    {
+        missed = missed.Select(c => new
+        {
+            id = c.Id,
+            when = c.StartDate,
+            number = c.CallerNumber,
+            shown = MatPhone.Core.Telephony.NumberRules.Display(c.CallerNumber, plan),
+            name = c.CallerName,
+            voicemail = c.Result == CallResult.Voicemail,
+        }),
+        voicemail = await Mailboxes.NewCountAsync(db, actor),
     });
 }).RequireAuthorization("SignedIn");
 

@@ -610,6 +610,24 @@ public sealed class PbxEngine : BackgroundService, ICallHost, IPbxStatus
             case "reject":
                 leg?.OnAnswer(null);
                 break;
+            case "deflect":
+                // a call that rings here goes to another number without being answered ("Umleiten")
+                if (leg is { State: not LegState.Answered } && message["number"]?.GetValue<string>() is { Length: > 0 } target
+                    && !Calls.Deflect(leg, Router.Forward(_snapshot, target, connection.UserId, Fmt.Local(Clock.GetUtcNow().UtcDateTime))))
+                {
+                    connection.Send(new JsonObject { ["t"] = "error", ["message"] = "deflect" });
+                }
+
+                break;
+            case "tomailbox":
+                // a call that rings here goes to the own mailbox
+                if (leg is { State: not LegState.Answered } && (!_snapshot.Users.TryGetValue(connection.UserId, out var owner) || owner.MailboxId is not { } box
+                    || !Calls.Deflect(leg, new RouteMailbox(box))))
+                {
+                    connection.Send(new JsonObject { ["t"] = "error", ["message"] = "deflect" });
+                }
+
+                break;
             case "hangup":
                 if (leg is { State: LegState.Answered } || leg?.IsOutgoing == true)
                 {

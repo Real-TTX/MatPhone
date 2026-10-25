@@ -66,7 +66,7 @@ async function openPhone(page) {
   await page.waitForFunction(() => document.querySelector('[data-phone-connection]')?.className.includes('--ok'), null, { timeout: 10000 });
 }
 
-const callState = (page) => page.$eval('[data-call] [data-call-state]', (e) => e.textContent.trim()).catch(() => null);
+const callState = (page) => page.$eval('[data-call] [data-call-kind]', (e) => e.textContent.trim()).catch(() => null);
 
 const launchOptions = {
   channel: 'msedge',

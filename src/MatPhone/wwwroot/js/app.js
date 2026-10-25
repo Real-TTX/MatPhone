@@ -1,5 +1,5 @@
 /* MatPhone: the behaviour of the app itself. MatUi (wwwroot/ui/matui.js) does menus, dialogs, tabs, validation and pickers; this file adds what is specific to
-   MatPhone: the installed app (service worker, colour of the status bar), the behaviour without a connection, the badge of the mailbox, the editor of rows
+   MatPhone: the installed app (service worker, colour of the status bar), the behaviour without a connection, the editor of rows
    (function keys), the recording of a greeting with the microphone, secrets that are shown on request, and pages that refresh themselves. Moving between pages
    is nav.js, the phone of the shell phone-core.js, the phone page phone.js. Everything is wired by data attributes; no inline styles anywhere. */
 (function () {
@@ -138,26 +138,10 @@
     }
   }, true);
 
-  // ================================================================================================ the badge of the mailbox
+  // ================================================================================================ the bell
 
-  function refreshBadge() {
-    var bell = $('.mp-bell');
-    if (!bell || doc.hidden || !navigator.onLine) { return; }
-    fetch('/api/voicemail/count', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
-      if (!data) { return; }
-      var badge = $('.mp-bell__count', bell);
-      if (data.unread > 0) {
-        if (!badge) { badge = doc.createElement('span'); badge.className = 'mat-badge mp-bell__count'; badge.setAttribute('aria-hidden', 'true'); bell.appendChild(badge); }
-        badge.textContent = data.unread > 99 ? '99+' : String(data.unread);
-        bell.setAttribute('aria-label', t('Js.Voicemail.Unread', data.unread));
-      } else if (badge) {
-        badge.parentNode.removeChild(badge);
-        bell.setAttribute('aria-label', t('Js.Voicemail.Label'));
-      }
-    }).catch(function () { });
-  }
-  setInterval(refreshBadge, 60000);
-  doc.addEventListener('visibilitychange', function () { if (!doc.hidden) { refreshBadge(); } });
+  // The bell of the top bar (phone-top.js) asks the server again: the mailbox changed.
+  function refreshBadge() { doc.dispatchEvent(new CustomEvent('mp:bell')); }
 
   // A message that is played counts as heard: the badge follows.
   doc.addEventListener('play', function (e) {

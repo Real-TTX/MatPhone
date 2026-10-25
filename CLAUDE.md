@@ -15,6 +15,7 @@ dotnet build MatPhone.slnx        # build locally BEFORE a redeploy: a compile e
 $env:MATPHONE_TEST_DB="Host=localhost;Port=16050;Username=postgres;Password=matphone"; dotnet test MatPhone.slnx
 cd tests/e2e; npm install; node call.js http://localhost:6050    # two headless Edge browsers call each other, the mailbox, a browser without microphone
 node nav.js http://localhost:6050                                # soft navigation: a call goes on through menu, administration, a saved form, Back
+node top.js http://localhost:6050                                # top bar and call cards: search + Enter, mailbox, redial, redirect, bell, DND
 node tools/app-icons.js                                          # wwwroot/ui/mp-icons.svg from ../MatDesign/tools/iconlib/lucide.json
 NODE_PATH=tests/e2e/node_modules node tools/icons.js             # PNG icons of the manifest from the SVGs
 dotnet ef migrations add <Name> -p src/MatPhone -s src/MatPhone -o Data/Migrations
@@ -37,7 +38,7 @@ while the dev stack runs (the pages still work). The NAS tests need Samba (`MATP
   `Media.cs` (MediaPort: G.711 transcoding, RFC 4733 DTMF; MediaBridge), `MailboxApp` (record, listen, feature codes; tones only), `Registrar` (digest auth, fail2ban),
   `LineManager` (trunk registrations), `Subscriptions` (BLF dialog + MWI), `PresenceTracker`, `TelephonyLogWriter` (queued log).
 - `src/MatPhone/Pages`: `Phone` (the phone page, `wwwroot/js/phone.js`), `Index`, `Calls`, `Voicemail`, `Directory`, `Account/Telephony`, `Admin/*` (CRUD: list + edit page each).
-- `tests/MatPhone.Tests` (Core unit tests, Integration against PostgreSQL), `tests/e2e` (Playwright: `call.js`, `nav.js`, helpers in `lib.js`).
+- `tests/MatPhone.Tests` (Core unit tests, Integration against PostgreSQL), `tests/e2e` (Playwright: `call.js`, `nav.js`, `top.js`, helpers in `lib.js`).
 
 ## Rules of the telephony
 
@@ -46,12 +47,18 @@ while the dev stack runs (the pages still work). The NAS tests need Samba (`MATP
 - An incoming call: the rules (first match by position) → else the target of the called number. A group rings its logged-in members by strategy
   (parallel / linear / round robin with `LastCallDate`) within `MaxWaitSeconds`, then its fallback. A user rings all devices and browsers; DND and forwarding apply.
 - The web phone: WebSocket `/ws/phone` (origin checked), messages `{ t: ... }` (hello, dial, answer, reject, hangup, candidate, dtmf, hold, transfer, pickup, dnd, forward,
-  group, ring, ping). The server offers, the browser answers; the public address is added as host candidate. **The receive loop must never wait for the browser**:
+  group, ring, ping, deflect, tomailbox). The server offers, the browser answers; the public address is added as host candidate. **The receive loop must never wait for the browser**:
   `dial` runs beside it (the answer comes over the same socket), and a leg being set up is found in `_settingUp`. Audio to a browser is lost until WebRTC is
   connected: apps that play something first call `MediaPort.WaitReadyAsync`. Without a microphone the browser sends a silent stream (it hears, is not heard).
 - The phone lives in the shell, not in a page: `phone-core.js` (loaded by `_Layout` on every page; `window.MpPhone`: dial, pickup, send, presence, me,
   `on("presence" | "me" | "connection")`) holds the WebSocket and the calls; the call cards are `_CallManager.cshtml` (fixed, top right). `phone.js` is only
   the phone page (dial pad, keys, colleagues, recent) on top of `MpPhone`; it is started on `mp:page` and stopped on `mp:leave`.
+- The top bar (`_TopPhone.cshtml`, `phone-top.js`, shell, never swapped) is laid out like a UCC client: the search that dials (`MpPhone.suggest`: colleagues,
+  groups, the number as typed; Enter calls, a ringing colleague is picked up), redial (`/api/phone` `lastDialled`), the favourites (the people on the own busy
+  lamp keys), the bell (`/api/phone/bell`: missed calls of 7 days + new messages; "seen" is `localStorage` `mp-bell-seen`; `mp:bell` reloads it) and my state
+  (DND, ringing here, groups, forwarding off). The call card: kind and time, who, "für" the called number, round accept/decline or hang-up/mute, tools
+  (ringing: redirect, mailbox; talking: hold, keypad, transfer) and an inline target field. Redirect/mailbox end the ring round through
+  `ActiveCall.Redirect` (`CallManager.Deflect`); the person who sent it on gets the call as handled (`HandledBy`), not as missed.
 - **Soft navigation** (`nav.js`): links and forms of the shell load with fetch and swap only title, menu panels, switcher, breadcrumb, top bar actions and
   `<main>`; the server still renders whole Razor pages. A page without the shell (sign-in), another version (`data-sw`), another language or an offline copy
   loads in full (with a call running only after `MpPhone.confirmLeave`). A file answer is saved as a download. Page scripts set themselves up again on

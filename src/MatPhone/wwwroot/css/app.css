@@ -55,8 +55,6 @@ a.mp-stat--link:hover { border-color: var(--mat-border-strong); text-decoration:
 }
 
 /* ---- The mailbox in the header bar ---- */
-.mp-bell { position: relative; }
-.mp-bell__count { position: absolute; top: 2px; right: 0; min-width: 1.15rem; height: 1.15rem; padding: 0 4px; font-size: 11px; line-height: 1.15rem; pointer-events: none; }
 
 /* ---- No connection ---- */
 .mp-offline { margin: 0; border-radius: 0; border-inline: 0; border-top: 0; padding-left: calc(var(--mat-content-pad) + var(--mat-safe-left)); padding-right: calc(var(--mat-content-pad) + var(--mat-safe-right)); }
@@ -132,22 +130,90 @@ html.is-offline .mp-needs-online { opacity: .55; }
 
 /* A call: who, its state and its time, the actions in one row (they wrap on a phone). */
 /* The call manager of the shell (_CallManager, phone-core.js): the cards float at the top right, below the top bar, above every page; on a phone across the top. */
-.mp-callmgr { position: fixed; z-index: var(--mat-z-topbar); top: calc(var(--mat-topbar-h) + var(--mat-safe-top, 0px) + var(--mat-space-3)); right: max(var(--mat-space-4), var(--mat-safe-right)); width: min(26rem, calc(100vw - 2 * var(--mat-space-4))); display: grid; gap: var(--mat-space-3); pointer-events: none; }
+.mp-callmgr { position: fixed; z-index: calc(var(--mat-z-topbar) - 1); top: calc(var(--mat-topbar-h) + var(--mat-safe-top, 0px) + var(--mat-space-3)); right: max(var(--mat-space-4), var(--mat-safe-right)); width: min(26rem, calc(100vw - 2 * var(--mat-space-4))); display: grid; gap: var(--mat-space-3); pointer-events: none; }
 .mp-callmgr:not(.has-calls) { display: none; }
 .mp-callmgr .mp-call { pointer-events: auto; box-shadow: var(--mat-shadow-3); }
 @media (max-width: 599px) { .mp-callmgr { left: var(--mat-space-2); right: var(--mat-space-2); width: auto; top: calc(var(--mat-topbar-h) + var(--mat-safe-top, 0px) + var(--mat-space-2)); } }
-.mp-call__hangup { margin-left: auto; }
-/* While nav.js loads the next page, the current one says so quietly. */
-.is-navigating #main { opacity: .6; transition: opacity .15s ease .15s; }
-.mp-call__head { display: flex; align-items: center; gap: var(--mat-space-3); flex-wrap: wrap; }
-.mp-call__who { flex: 1; min-width: 8rem; display: grid; gap: 2px; }
-.mp-call__name { font-size: var(--mat-fs-lg); overflow-wrap: anywhere; }
-.mp-call__timer { min-width: 3.5rem; text-align: right; color: var(--mat-text-muted); font-variant-numeric: tabular-nums; }
-.mp-call__actions { display: flex; flex-wrap: wrap; gap: var(--mat-space-2); margin-top: var(--mat-space-3); }
-.mp-call__actions[hidden] { display: none; }
-.mp-call [data-call-pad] { margin-top: var(--mat-space-3); }
+/* A call card in the layout of a UCC client: a line with the kind and the time, who it is, big round buttons, the tools below. */
+.mp-call .mat-card__body, .mp-call { padding: 0; }
+.mp-call__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--mat-space-3); padding: var(--mat-space-2) var(--mat-space-4); border-bottom: 1px solid var(--mat-border); font-size: var(--mat-fs-sm); color: var(--mat-text-muted); }
+.mp-call[data-state="incoming"] .mp-call__bar { background: var(--mat-accent-soft); color: var(--mat-accent-text); font-weight: 600; }
+.mp-call__timer { font-variant-numeric: tabular-nums; }
+.mp-call__main { display: flex; align-items: center; gap: var(--mat-space-3); padding: var(--mat-space-3) var(--mat-space-4); }
+.mp-call__who { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.mp-call__name { font-size: var(--mat-fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-call__number, .mp-call__for { font-size: var(--mat-fs-sm); color: var(--mat-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-call__for { padding-top: 2px; border-top: 1px solid var(--mat-border); }
+.mp-call__big { display: flex; align-items: center; gap: var(--mat-space-2); flex: none; }
+.mp-round { display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; border: 1px solid transparent; cursor: pointer; font-size: 1.25rem; }
+.mp-round[hidden] { display: none; }
+.mp-round:focus-visible { outline: none; box-shadow: var(--mat-focus-ring); }
+.mp-round:disabled { opacity: .5; cursor: default; }
+.mp-round--ok { background: var(--mat-success); color: #fff; }
+.mp-round--danger { background: var(--mat-danger); color: #fff; }
+.mp-round--plain { width: 2.5rem; height: 2.5rem; font-size: 1.05rem; background: var(--mat-surface-2); border-color: var(--mat-border); color: var(--mat-text); }
+.mp-round--plain[aria-pressed="true"] { background: var(--mat-accent-soft); border-color: var(--mat-accent); color: var(--mat-accent-text); }
+.mp-call__tools { display: flex; justify-content: space-around; gap: var(--mat-space-2); padding: 0 var(--mat-space-3) var(--mat-space-3); }
+.mp-call__tools[hidden] { display: none; }
+.mp-tool { display: grid; justify-items: center; gap: 2px; min-width: 4.5rem; padding: var(--mat-space-2); border: 1px solid transparent; border-radius: var(--mat-radius); background: transparent; color: var(--mat-text); font-size: var(--mat-fs-xs); cursor: pointer; }
+.mp-tool .mat-icon { font-size: 1.2rem; }
+.mp-tool:hover:not(:disabled) { background: var(--mat-surface-3); }
+.mp-tool:focus-visible { outline: none; box-shadow: var(--mat-focus-ring); }
+.mp-tool:disabled { opacity: .45; cursor: default; }
+.mp-tool[aria-pressed="true"] { background: var(--mat-accent-soft); border-color: var(--mat-accent); color: var(--mat-accent-text); }
+.mp-call__target { display: flex; align-items: center; gap: var(--mat-space-2); padding: 0 var(--mat-space-4) var(--mat-space-3); }
+.mp-call__target[hidden] { display: none; }
+.mp-call__target .mp-suggest { flex: 1; min-width: 0; }
+.mp-call [data-call-pad] { margin: 0 var(--mat-space-4) var(--mat-space-3); }
 .mp-call audio { display: none; }
-.mp-call__actions [aria-pressed="true"] { background: var(--mat-accent-soft); border-color: var(--mat-accent); }
+
+/* A field that suggests while one types (phone-core.js suggest): the list hangs below the field. */
+.mp-suggest { position: relative; }
+.mp-suggest__list { position: absolute; z-index: var(--mat-z-menu); top: calc(100% + 4px); left: 0; right: 0; min-width: 16rem; max-height: 22rem; overflow-y: auto; margin: 0; padding: var(--mat-space-1); list-style: none; background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-3); }
+.mp-suggest__item { display: flex; align-items: center; gap: var(--mat-space-3); padding: var(--mat-space-2); border-radius: var(--mat-radius); cursor: pointer; }
+.mp-suggest__item[aria-selected="true"], .mp-suggest__item:hover { background: var(--mat-accent-soft); }
+.mp-suggest__item .mat-avatar { flex: none; }
+.mp-suggest__body { display: grid; min-width: 0; }
+.mp-suggest__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-suggest__sub { font-size: var(--mat-fs-xs); color: var(--mat-text-muted); }
+
+/* The telephony of the top bar (_TopPhone, phone-top.js). */
+.mp-top { display: flex; align-items: center; gap: var(--mat-space-2); flex: none; }
+.mp-top__phone { display: flex; align-items: center; gap: var(--mat-space-2); }
+.mp-top__phone[hidden] { display: none; }
+.mp-top__search { width: clamp(12rem, 22vw, 20rem); }
+.mp-top__search-icon { position: absolute; left: var(--mat-space-3); top: 50%; transform: translateY(-50%); color: var(--mat-text-faint); pointer-events: none; }
+.mp-top__input { height: var(--mat-control-h-sm); padding-left: calc(var(--mat-space-3) + 1.4rem); border-radius: var(--mat-radius-pill); }
+.mp-top__vips { display: flex; align-items: center; gap: var(--mat-space-1); }
+.mp-top__vip { padding: 2px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.mp-top__vip:hover { background: var(--mat-surface-3); }
+.mp-top__vip:focus-visible { outline: none; box-shadow: var(--mat-focus-ring); }
+.mp-top__vip.is-ringing .mat-avatar { box-shadow: 0 0 0 2px var(--mat-warning); }
+.mp-top__item { position: relative; }
+.mp-top__item[hidden] { display: none; }
+.mp-top__bell { position: relative; }
+.mp-top__count { position: absolute; top: 2px; right: 0; min-width: 1.15rem; height: 1.15rem; padding: 0 4px; font-size: 11px; line-height: 1.15rem; pointer-events: none; }
+.mp-top__me { display: inline-grid; place-items: center; padding: 3px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.mp-top__me:hover { background: var(--mat-surface-3); }
+.mp-top__me:focus-visible { outline: none; box-shadow: var(--mat-focus-ring); }
+.mp-pop { position: absolute; z-index: var(--mat-z-menu); top: calc(100% + var(--mat-space-2)); right: 0; width: min(22rem, calc(100vw - 2 * var(--mat-space-3))); max-height: calc(100vh - var(--mat-topbar-h) - 2rem); overflow-y: auto; box-shadow: var(--mat-shadow-3); }
+.mp-pop .mat-card__head .mat-pill { margin-left: auto; }
+.mp-pop__title { margin: var(--mat-space-2) 0 0; font-size: var(--mat-fs-sm); color: var(--mat-text-muted); font-weight: 600; }
+.mp-pop__who { margin: 0; color: var(--mat-text-muted); }
+.mp-pop__voicemail { display: flex; align-items: center; gap: var(--mat-space-2); }
+.mp-pop__forward { display: flex; align-items: center; justify-content: space-between; gap: var(--mat-space-2); padding: var(--mat-space-2) var(--mat-space-3); border-radius: var(--mat-radius); background: var(--mat-warning-bg); color: var(--mat-warning-text); }
+.mp-pop__forward[hidden] { display: none; }
+.mp-pop .mat-item.is-new .mat-item__title { font-weight: 700; }
+/* narrow windows: the favourites go first, then the search shrinks to its icon width; on a phone the panels span the window */
+@media (max-width: 1100px) { .mp-top__vips, .mp-top__vips-edit { display: none; } }
+@media (max-width: 899px) { .mp-top__search { width: 10rem; } }
+@media (max-width: 599px) {
+  .mat-topbar .mat-crumbs { display: none; }
+  .mp-top { flex: 1; justify-content: flex-end; }
+  .mp-top__phone { flex: 1; }
+  .mp-top__search { flex: 1; width: auto; }
+  .mp-pop { position: fixed; top: calc(var(--mat-topbar-h) + var(--mat-safe-top, 0px)); left: var(--mat-space-2); right: var(--mat-space-2); width: auto; }
+}
 
 /* The function keys: a lamp (the state, never the colour alone: the state is written beside it) and the label. */
 .mp-keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--mat-space-2); }

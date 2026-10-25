@@ -1,46 +1,64 @@
 @*
-    The calls of the browser phone (phone-core.js), on every page of the shell: the cards float above the page and stay while the page beneath changes
-    (nav.js swaps only the page). The texts of the cards are the data-text-* here, in the language of the person; the card is the template.
+    The calls of the browser phone (phone-core.js), on every page of the shell: the cards float at the top right and stay while the page beneath changes
+    (nav.js swaps only the page). A card: what kind of call and how long, who, the big buttons (accept and decline, or hang up and mute), the tools below
+    (ringing: redirect, mailbox; talking: hold, keypad, transfer) and a field for the target of a redirect or a transfer. The texts are the data-text-* here.
 *@
 <section class="mp-callmgr" aria-label="@L["Phone.Calls"]" aria-live="polite" data-call-manager
-         data-text-incoming="@L["Phone.Incoming"]" data-text-outgoing="@L["Phone.Outgoing"]" data-text-ringing="@L["Phone.Ringing"]" data-text-connected="@L["Phone.Connected"]"
+         data-text-incoming="@L["Phone.Incoming"]" data-text-outgoing="@L["Phone.Card.Outgoing"]" data-text-ringing="@L["Phone.Ringing"]" data-text-connected="@L["Phone.Card.Active"]"
          data-text-held="@L["Phone.Held"]" data-text-remote-held="@L["Phone.RemoteHeld"]" data-text-ended="@L["Phone.Ended"]" data-text-unknown="@L["Phone.Unknown"]"
-         data-text-mic-denied="@L["Phone.MicDenied"]" data-text-no-mic="@L["Phone.NoMic"]" data-text-transfer-prompt="@L["Phone.Transfer.Prompt"]" data-text-transfer-title="@L["Phone.Transfer"]"
-         data-text-transfer-failed="@L["Phone.Transfer.Failed"]" data-text-pickup-failed="@L["Phone.Pickup.Failed"]" data-text-not-allowed="@L["Phone.NotAllowed"]"
-         data-text-busy="@L["Phone.Reason.Busy"]" data-text-unavailable="@L["Phone.Reason.Unavailable"]" data-text-notfound="@L["Phone.Reason.NotFound"]"
-         data-text-forbidden="@L["Phone.Reason.Forbidden"]" data-text-failed="@L["Phone.Reason.Failed"]" data-text-call-from="@L["Phone.Notification.From"]"
-         data-text-leave="@L["Phone.LeaveCall"]" data-text-leave-ok="@L["Phone.LeaveCall.Ok"]">
+         data-text-for="@L["Phone.Card.For"]" data-text-redirect-go="@L["Phone.Card.Redirect.Go"]" data-text-transfer-go="@L["Phone.Card.Transfer.Go"]"
+         data-text-mic-denied="@L["Phone.MicDenied"]" data-text-no-mic="@L["Phone.NoMic"]"
+         data-text-transfer-failed="@L["Phone.Transfer.Failed"]" data-text-deflect-failed="@L["Phone.Deflect.Failed"]" data-text-pickup-failed="@L["Phone.Pickup.Failed"]"
+         data-text-not-allowed="@L["Phone.NotAllowed"]" data-text-busy="@L["Phone.Reason.Busy"]" data-text-unavailable="@L["Phone.Reason.Unavailable"]"
+         data-text-notfound="@L["Phone.Reason.NotFound"]" data-text-forbidden="@L["Phone.Reason.Forbidden"]" data-text-failed="@L["Phone.Reason.Failed"]"
+         data-text-call-from="@L["Phone.Notification.From"]" data-text-leave="@L["Phone.LeaveCall"]" data-text-leave-ok="@L["Phone.LeaveCall.Ok"]"
+         data-text-dial="@L["Phone.Top.Search.Dial"]" data-text-group="@L["Phone.Top.Search.Group"]" data-text-ext="@L["Phone.Extension"]"
+         data-text-presence-idle="@L["Labels.Presence.Idle"]" data-text-presence-ringing="@L["Labels.Presence.Ringing"]" data-text-presence-busy="@L["Labels.Presence.Busy"]"
+         data-text-presence-dnd="@L["Labels.Presence.DoNotDisturb"]" data-text-presence-offline="@L["Labels.Presence.Offline"]">
     <template data-call-template>
         <article class="mat-card mp-call" data-call>
-            <div class="mat-card__body">
-                <div class="mp-call__head">
-                    <span class="mat-avatar mat-avatar--lg" aria-hidden="true" data-call-avatar></span>
-                    <div class="mp-call__who">
-                        <strong class="mp-call__name" data-call-name></strong>
-                        <span class="mat-muted mp-call__number" data-call-number></span>
-                    </div>
-                    <span class="mat-pill" data-call-state></span>
-                    <span class="mp-call__timer mat-mono" data-call-timer></span>
+            <header class="mp-call__bar">
+                <span class="mp-call__kind" data-call-kind></span>
+                <span class="mp-call__timer mat-mono" data-call-timer></span>
+            </header>
+            <div class="mp-call__main">
+                <span class="mat-avatar mat-avatar--lg" aria-hidden="true" data-call-avatar></span>
+                <div class="mp-call__who">
+                    <strong class="mp-call__name" data-call-name></strong>
+                    <span class="mp-call__number" data-call-number></span>
+                    <span class="mp-call__for" data-call-for hidden></span>
                 </div>
-                <div class="mp-call__actions" data-call-ringing>
-                    <button type="button" class="mat-btn mat-btn--primary mp-call__accept" data-call-accept>@Ui.Icon("phone")<span>@L["Phone.Accept"]</span></button>
-                    <button type="button" class="mat-btn mat-btn--danger" data-call-reject>@Ui.Icon("phone-off")<span>@L["Phone.Reject"]</span></button>
+                <div class="mp-call__big">
+                    <button type="button" class="mp-round mp-round--plain" data-call-mute aria-pressed="false" aria-label="@L["Phone.Mute"]" data-tip="@L["Phone.Mute"]" hidden>@Ui.Icon("mic-off")</button>
+                    <button type="button" class="mp-round mp-round--danger" data-call-reject aria-label="@L["Phone.Reject"]" data-tip="@L["Phone.Reject"]">@Ui.Icon("phone-off")</button>
+                    <button type="button" class="mp-round mp-round--ok" data-call-accept aria-label="@L["Phone.Accept"]" data-tip="@L["Phone.Accept"]">@Ui.Icon("phone")</button>
+                    <button type="button" class="mp-round mp-round--danger" data-call-hangup aria-label="@L["Phone.Hangup"]" data-tip="@L["Phone.Hangup"]" hidden>@Ui.Icon("phone-off")</button>
                 </div>
-                <div class="mp-call__actions" data-call-active hidden>
-                    <button type="button" class="mat-btn mat-btn--secondary mat-btn--icon" data-call-mute aria-pressed="false" aria-label="@L["Phone.Mute"]" data-tip="@L["Phone.Mute"]">@Ui.Icon("mic-off")</button>
-                    <button type="button" class="mat-btn mat-btn--secondary mat-btn--icon" data-call-hold aria-pressed="false" aria-label="@L["Phone.Hold"]" data-tip="@L["Phone.Hold"]">@Ui.Icon("pause")</button>
-                    <button type="button" class="mat-btn mat-btn--secondary mat-btn--icon" data-call-keypad aria-pressed="false" aria-label="@L["Phone.Keypad"]" data-tip="@L["Phone.Keypad"]">@Ui.Icon("dialpad")</button>
-                    <button type="button" class="mat-btn mat-btn--secondary mat-btn--icon" data-call-transfer aria-label="@L["Phone.Transfer"]" data-tip="@L["Phone.Transfer"]">@Ui.Icon("transfer")</button>
-                    <button type="button" class="mat-btn mat-btn--danger mp-call__hangup" data-call-hangup>@Ui.Icon("phone-off")<span>@L["Phone.Hangup"]</span></button>
-                </div>
-                <div class="mp-pad mp-pad--small" role="group" aria-label="@L["Phone.Keypad"]" data-call-pad hidden>
-                    @foreach (var key in new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#" })
-                    {
-                        <button type="button" class="mp-pad__key" data-dtmf="@key"><span class="mp-pad__digit">@key</span></button>
-                    }
-                </div>
-                <audio data-call-audio autoplay></audio>
             </div>
+            <div class="mp-call__tools" data-call-tools-ringing>
+                <button type="button" class="mp-tool" data-call-redirect>@Ui.Icon("phone-forwarded")<span>@L["Phone.Card.Redirect"]</span></button>
+                <button type="button" class="mp-tool" data-call-tomailbox data-tip="@L["Phone.Card.ToMailbox.Hint"]">@Ui.Icon("voicemail")<span>@L["Phone.Card.ToMailbox"]</span></button>
+            </div>
+            <div class="mp-call__tools" data-call-tools-active hidden>
+                <button type="button" class="mp-tool" data-call-hold aria-pressed="false">@Ui.Icon("pause")<span>@L["Phone.Hold"]</span></button>
+                <button type="button" class="mp-tool" data-call-keypad aria-pressed="false">@Ui.Icon("dialpad")<span>@L["Phone.Keypad"]</span></button>
+                <button type="button" class="mp-tool" data-call-transfer>@Ui.Icon("transfer")<span>@L["Phone.Transfer"]</span></button>
+            </div>
+            <form class="mp-call__target" data-call-target hidden autocomplete="off">
+                <div class="mp-suggest">
+                    <input class="mat-input mat-input--sm" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="@L["Phone.Top.Search"]" aria-label="@L["Phone.Top.Search.Label"]" data-call-target-input />
+                    <ul class="mp-suggest__list" role="listbox" hidden data-suggest-list></ul>
+                </div>
+                <button type="submit" class="mat-btn mat-btn--primary mat-btn--sm" data-call-target-go></button>
+                <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-call-target-cancel aria-label="@L["Phone.Card.Cancel"]">@Ui.Icon("x")</button>
+            </form>
+            <div class="mp-pad mp-pad--small" role="group" aria-label="@L["Phone.Keypad"]" data-call-pad hidden>
+                @foreach (var key in new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#" })
+                {
+                    <button type="button" class="mp-pad__key" data-dtmf="@key"><span class="mp-pad__digit">@key</span></button>
+                }
+            </div>
+            <audio data-call-audio autoplay></audio>
         </article>
     </template>
 </section>

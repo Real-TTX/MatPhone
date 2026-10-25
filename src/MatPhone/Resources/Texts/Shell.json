@@ -10,25 +10,20 @@
   "Shell.Menus": { "en": "Menus", "de": "Menüs" },
   "Shell.Menu": { "en": "Menu", "de": "Menü" },
   "Shell.NeedsAttention": { "en": "needs attention", "de": "braucht Aufmerksamkeit" },
-  "Shell.Voicemail": { "en": "Mailbox", "de": "Mailbox" },
-  "Shell.VoicemailUnread": { "en": "Mailbox, {0} new messages", "de": "Mailbox, {0} neue Nachrichten" },
   "Shell.About": { "en": "{0}, about MatPhone", "de": "{0}, über MatPhone" },
   "Shell.Theme.Toggle": { "en": "Theme: {0}. Click for {1}.", "de": "Darstellung: {0}. Klicken für {1}." },
   "Shell.Offline.Title": { "en": "No connection.", "de": "Keine Verbindung." },
   "Shell.Offline.Text": { "en": "You are seeing the last loaded state. Saving and phoning are possible as soon as the connection is back.", "de": "Du siehst den zuletzt geladenen Stand. Speichern und Telefonieren gehen wieder, sobald die Verbindung zurück ist." },
   "Shell.Reconnect": { "en": "Reconnect", "de": "Erneut verbinden" },
   "Shell.Footer": { "en": "MatPhone · The telephone system in the browser", "de": "MatPhone · Die Telefonanlage im Browser" },
-
   "Shell.Menu.Work": { "en": "Telephony", "de": "Telefonie" },
   "Shell.Menu.Admin": { "en": "Administration", "de": "Verwaltung" },
-
   "Shell.Group.Mine": { "en": "Mine", "de": "Meins" },
   "Shell.Group.Organisation": { "en": "Organisation", "de": "Organisation" },
   "Shell.Group.Telephony": { "en": "Telephony", "de": "Telefonie" },
   "Shell.Group.Lines": { "en": "Lines and rules", "de": "Leitungen und Regeln" },
   "Shell.Group.Logs": { "en": "Logs", "de": "Protokolle" },
   "Shell.Group.System": { "en": "System", "de": "System" },
-
   "Shell.Nav.Phone": { "en": "Phone", "de": "Telefon" },
   "Shell.Nav.Overview": { "en": "Overview", "de": "Übersicht" },
   "Shell.Nav.Calls": { "en": "Calls", "de": "Anrufe" },
@@ -60,12 +55,10 @@
   "Shell.Nav.BackupRestore": { "en": "Restore", "de": "Wiederherstellung" },
   "Shell.Nav.Security": { "en": "Security", "de": "Sicherheit" },
   "Shell.Nav.System": { "en": "System", "de": "System" },
-
   "Shell.Badge.Missed": { "en": "missed calls today", "de": "verpasste Anrufe heute" },
   "Shell.Badge.NewMessages": { "en": "new messages", "de": "neue Nachrichten" },
   "Shell.Badge.LinesDown": { "en": "lines not registered", "de": "Leitungen nicht registriert" },
   "Shell.Badge.EngineProblem": { "en": "the telephony needs a look", "de": "die Telefonie braucht einen Blick" },
-
   "Shell.User.Account": { "en": "My account", "de": "Mein Konto" },
   "Shell.User.Telephony": { "en": "My telephony", "de": "Meine Telefonie" },
   "Shell.User.Security": { "en": "Security", "de": "Sicherheit" },

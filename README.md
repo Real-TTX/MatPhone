@@ -46,6 +46,10 @@ Browser (WebRTC) und Provider-Leitungen verbindet. Kein Asterisk, kein FreeSWITC
   ausgehende Anrufe (welche Leitung, Nummern umschreiben, sperren, z. B. `0900.`); die erste passende Regel entscheidet
 
 **Im Browser**
+- **Kopfleiste wie ein UCC-Client:** Suchfeld „Name oder Nummer“ (Kollegen, Gruppen oder die Nummer, Enter wählt), Wahlwiederholung, Favoriten mit Status,
+  Glocke mit verpassten Anrufen und neuen Nachrichten, eigener Status (Nicht stören, Gruppen, Umleitung)
+- **Anrufkarten** über jeder Seite: annehmen, ablehnen, **umleiten** oder **an die Mailbox** geben, solange es klingelt; im Gespräch halten, Tastenfeld,
+  weiterleiten, stumm
 - **Telefon:** wählen, annehmen, halten, stumm, Tonwahl, weitergeben, Heranholen; Klingeln mit Benachrichtigung, Kollegen mit Status, letzte Anrufe
 - **Gespräche laufen überall weiter:** Die App lädt Seiten weich nach – man kann während eines Gesprächs durch alle Bereiche bis in die Verwaltung
   wechseln, die Anrufkarte bleibt oben rechts. Ohne Mikrofon wird trotzdem telefoniert (man hört, wird aber nicht gehört)

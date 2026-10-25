@@ -183,10 +183,51 @@ public sealed class CallManager(ICallHost host)
             return;
         }
 
+        if (await FollowRedirectAsync(call, caller, depth).ConfigureAwait(false))
+        {
+            return;
+        }
+
         if (!call.IsOver && !caller.IsEnded)
         {
             await NoAnswerAsync(call, caller, user, depth, busy: false).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>A person sent the ringing call on (<see cref="Deflect"/>): it goes there now. False when nobody did.</summary>
+    private async Task<bool> FollowRedirectAsync(ActiveCall call, Leg caller, int depth)
+    {
+        if (call.Redirect is not { } route || call.IsOver || caller.IsEnded)
+        {
+            return false;
+        }
+
+        call.Redirect = null;
+        await RouteAsync(call, caller, route, depth + 1).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
+    /// Sends a call that rings on <paramref name="ringing"/> somewhere else without answering it (to a number, to a mailbox): the ringing stops on every
+    /// leg and the call is routed anew. False when the leg does not ring any more.
+    /// </summary>
+    public bool Deflect(Leg ringing, Route route)
+    {
+        var call = _calls.Values.FirstOrDefault(c => c.Ringing.ContainsKey(ringing.Id));
+        if (call is null || call.B is not null || call.IsOver)
+        {
+            return false;
+        }
+
+        host.Log.Info(LogCategory.Call, $"{ringing.Label} sent the call on", route.ToString(), userId: ringing.UserId);
+        call.Redirect = route;
+        if (ringing.UserId is { } user)
+        {
+            call.HandledBy[user] = true;
+        }
+
+        call.EndRound();
+        return true;
     }
 
     /// <summary>Nobody answered (or "Nicht stören"): the forwarding on no answer, else the mailbox, else the caller hears busy or "not reachable".</summary>
@@ -241,13 +282,13 @@ public sealed class CallManager(ICallHost host)
 
                 // One after the other, round after round, until somebody answers or the time of the group is over.
                 var rounds = 0;
-                while (winner is null && !call.IsOver && !caller.IsEnded && host.Clock.GetUtcNow().UtcDateTime < deadline && rounds < 10)
+                while (winner is null && call.Redirect is null && !call.IsOver && !caller.IsEnded && host.Clock.GetUtcNow().UtcDateTime < deadline && rounds < 10)
                 {
                     var rangAny = false;
                     foreach (var member in order)
                     {
                         var left = deadline - host.Clock.GetUtcNow().UtcDateTime;
-                        if (left <= TimeSpan.Zero || call.IsOver || caller.IsEnded)
+                        if (left <= TimeSpan.Zero || call.IsOver || caller.IsEnded || call.Redirect is not null)
                         {
                             break;
                         }
@@ -290,6 +331,11 @@ public sealed class CallManager(ICallHost host)
         if (call.IsOver || caller.IsEnded)
         {
             call.Result ??= CallResult.Missed;
+            return;
+        }
+
+        if (await FollowRedirectAsync(call, caller, depth).ConfigureAwait(false))
+        {
             return;
         }
 
@@ -631,7 +677,7 @@ public sealed class CallManager(ICallHost host)
 
             foreach (var user in call.RungUsers.Keys.Where(u => u != call.Caller.UserId))
             {
-                record.Participants.Add(new CallParticipant { UserId = user, Answered = call.AnsweredBy == user });
+                record.Participants.Add(new CallParticipant { UserId = user, Answered = call.AnsweredBy == user || call.HandledBy.ContainsKey(user) });
             }
 
             using var scope = host.Scopes.CreateScope();

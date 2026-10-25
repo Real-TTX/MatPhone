@@ -1,0 +1,61 @@
+@*
+    The telephony of the top bar (phone-top.js), like the top bar of a UCC client: the search that dials ("Name oder Nummer"), redial, the favourites with their
+    state, the bell (missed calls, new messages) and my own state. It belongs to the shell: nav.js never swaps it. The phone parts show once the phone of the
+    shell is ready (a person who may not phone in the browser keeps only the bell).
+*@
+<div class="mp-top" data-top
+     data-text-dial="@L["Phone.Top.Search.Dial"]" data-text-redial="@L["Phone.Top.Redial"]" data-text-redial-none="@L["Phone.Top.Redial.None"]"
+     data-text-bell="@L["Phone.Top.Bell"]" data-text-bell-new="@L["Phone.Top.Bell.New"]" data-text-voicemail="@L["Phone.Top.Bell.Voicemail"]"
+     data-text-left-message="@L["Phone.Top.Bell.LeftMessage"]" data-text-call-back="@L["Phone.Top.Bell.CallBack"]" data-text-me="@L["Phone.Top.Me"]"
+     data-text-forward="@L["Phone.ForwardActive"]" data-text-group-on="@L["Phone.Group.On"]" data-text-group-off="@L["Phone.Group.Off"]" data-text-ext="@L["Phone.Extension"]"
+     data-text-unknown="@L["Phone.Unknown"]">
+    <div class="mp-top__phone" data-top-phone hidden>
+        <form class="mp-top__search mp-suggest" role="search" autocomplete="off" data-top-search>
+            @Ui.Icon("search", "mp-top__search-icon")
+            <input class="mat-input mp-top__input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="@L["Phone.Top.Search.Label"]"
+                   placeholder="@L["Phone.Top.Search"]" enterkeyhint="go" data-top-input />
+            <ul class="mp-suggest__list" role="listbox" hidden data-suggest-list></ul>
+        </form>
+        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon" data-top-redial aria-label="@L["Phone.Top.Redial.None"]" data-tip="@L["Phone.Top.Redial.None"]">@Ui.Icon("repeat")</button>
+        <div class="mp-top__vips" role="list" aria-label="@L["Phone.Top.Vips"]" data-top-vips></div>
+        <a class="mat-btn mat-btn--ghost mat-btn--icon mp-top__vips-edit" href="/Account/Telephony?tab=keys" aria-label="@L["Phone.Top.Vips.Edit"]" data-tip="@L["Phone.Top.Vips.Edit"]" data-top-vips-edit hidden>@Ui.Icon("edit")</a>
+    </div>
+
+    <div class="mp-top__item">
+        <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mp-top__bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="mp-bell"
+                aria-label="@L["Phone.Top.Bell"]" data-tip="@L["Phone.Top.Bell"]" data-top-toggle="mp-bell">
+            @Ui.Icon("bell")<span class="mat-badge mp-top__count" aria-hidden="true" data-top-bell-count hidden></span>
+        </button>
+        <div class="mat-card mp-pop" id="mp-bell" role="dialog" aria-label="@L["Phone.Top.Bell"]" hidden data-top-pop>
+            <div class="mat-card__head">@Ui.Icon("bell")<h2 class="mat-card__title">@L["Phone.Top.Bell"]</h2></div>
+            <div class="mat-card__body mat-stack">
+                <a class="mp-pop__voicemail" href="/Voicemail" data-top-voicemail hidden>@Ui.Icon("voicemail")<span></span></a>
+                <h3 class="mp-pop__title" data-top-missed-title hidden>@L["Phone.Top.Bell.Missed"]</h3>
+                <ul class="mat-itemlist mat-itemlist--compact" aria-label="@L["Phone.Top.Bell.Missed"]" data-top-missed></ul>
+                <p class="mat-muted" data-top-bell-empty>@L["Phone.Top.Bell.None"]</p>
+                <a href="/Calls?kind=missed">@L["Phone.Top.Bell.All"]</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="mp-top__item" data-top-me-item hidden>
+        <button type="button" class="mp-top__me" aria-haspopup="dialog" aria-expanded="false" aria-controls="mp-me" data-top-toggle="mp-me" data-top-me>
+            <span class="mat-avatar mat-avatar--sm" aria-hidden="true"><span data-top-me-initials></span><span class="mat-avatar__status" data-top-me-dot></span></span>
+        </button>
+        <div class="mat-card mp-pop" id="mp-me" role="dialog" aria-label="@L["Phone.MyState"]" hidden data-top-pop>
+            <div class="mat-card__head">@Ui.Icon("user")<h2 class="mat-card__title">@L["Phone.MyState"]</h2><span class="mat-pill" data-top-me-state></span></div>
+            <div class="mat-card__body mat-stack">
+                <p class="mp-pop__who" data-top-me-name></p>
+                <label class="mat-switch"><input type="checkbox" data-top-dnd /><span class="mat-switch__track"></span><span>@L["Labels.KeyKind.DoNotDisturb"]</span></label>
+                <label class="mat-switch"><input type="checkbox" data-top-ring /><span class="mat-switch__track"></span><span>@L["Phone.RingHere"]</span></label>
+                <div class="mp-pop__forward" data-top-forward hidden>
+                    <span data-top-forward-text></span>
+                    <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-top-forward-off>@L["Phone.Top.Forward.Off"]</button>
+                </div>
+                <h3 class="mp-pop__title" data-top-groups-title hidden>@L["Phone.MyGroups"]</h3>
+                <ul class="mat-itemlist mat-itemlist--compact" aria-label="@L["Phone.MyGroups"]" data-top-groups></ul>
+                <a href="/Account/Telephony">@Ui.Icon("sliders") @L["Phone.Top.Settings"]</a>
+            </div>
+        </div>
+    </div>
+</div>

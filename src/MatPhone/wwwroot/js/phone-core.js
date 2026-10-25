@@ -1,10 +1,13 @@
 /* MatPhone: the phone of the shell. It lives as long as the tab (nav.js swaps only the page), so a call goes on while the person moves through the app.
    Signalling over the WebSocket /ws/phone (JSON, one message per frame); audio over WebRTC, G.711 inside DTLS-SRTP. The server always offers, the browser answers.
-   - incoming {leg, number, name, sdp}: it rings here until the person accepts (answer with our SDP) or rejects.
+   - incoming {leg, number, name, called, sdp}: it rings here until the person accepts (answer with our SDP), declines, redirects it or gives it to the mailbox.
    - dial: the microphone first, then {t:"dial"}; the server answers with outgoing {leg, sdp}, we answer at once and play the ring tone until "connected".
    - state {leg, state: ringing | connected | held | remote-held}, ended {leg, reason}; presence {id, state}; me {dnd, forward, voicemail, groups}.
-   The calls are cards in the call manager of the shell (_CallManager.cshtml: the template and every text, in the language of the person). The ring tones are
-   made here (WebAudio). Pages talk to the phone through window.MpPhone (dial, pickup, send, presence, me; on("presence" | "me" | "connection", fn)). */
+   - deflect {leg, number} and tomailbox {leg}: a call that rings here goes elsewhere without being answered.
+   The calls are cards in the call manager of the shell (_CallManager.cshtml: the template and every text, in the language of the person), in the layout of a
+   UCC client: kind and time, who, the big round buttons, the tools, a field for the target of a redirect or a transfer. The ring tones are made here (WebAudio).
+   Pages and the top bar talk to the phone through window.MpPhone (dial, pickup, send, search, suggest, presence, me, ...; on("ready" | "presence" | "me" |
+   "connection" | "dialled" | "calls", fn)). */
 (function () {
   'use strict';
 
@@ -19,7 +22,11 @@
   var presence = {};          // user id -> state
   var me = null;              // { id, name, extension, dnd, forward, voicemail }
   var groups = [];            // my groups { id, name, number, on }
-  var colleagues = [];        // { id, name, extension }: the names on the cards
+  var colleagues = [];        // { id, name, extension }: the names on the cards and the search
+  var groupDir = [];          // { id, name, extension }: every group with an internal number (the search)
+  var vips = [];              // { id, label }: the favourites of the top bar
+  var lastDialled = null;     // the redial button
+  var ready = false;          // /api/phone answered: the phone may be used here
   var socket = null;
   var retry = 1000;
   var connection = 'off';     // off (not allowed or not started) | connecting | online | offline
@@ -30,7 +37,7 @@
 
   // ================================================================================================ listeners of the pages
 
-  var listeners = { presence: [], me: [], connection: [] };
+  var listeners = { ready: [], presence: [], me: [], connection: [], dialled: [], calls: [] };
   function on(kind, fn) {
     listeners[kind].push(fn);
     return function () { listeners[kind] = listeners[kind].filter(function (f) { return f !== fn; }); };
@@ -41,9 +48,23 @@
     listeners[kind].slice().forEach(function (fn) { try { fn.apply(null, args); } catch (e) { /* a page's problem stays the page's */ } });
   }
 
+  function presenceTone(state) { return { idle: 'ok', ringing: 'warn', busy: 'error', dnd: 'error' }[state] || ''; }
+  function presenceText(state) { return text('presence-' + (state || 'offline')); }
+
   function initials(name) {
     var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
     return ((parts[0] || '?').charAt(0) + (parts.length > 1 ? parts[parts.length - 1].charAt(0) : '')).toUpperCase();
+  }
+
+  function icon(name) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'mat-icon');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#mat-i-' + name);
+    svg.appendChild(use);
+    return svg;
   }
 
   // ================================================================================================ tones
@@ -168,7 +189,7 @@
         endCall(m.leg, m.reason);
         break;
       case 'error':
-        toast(text({ transfer: 'transfer-failed', pickup: 'pickup-failed', 'not-allowed': 'not-allowed' }[m.message] || 'failed'), 'danger');
+        toast(text({ transfer: 'transfer-failed', deflect: 'deflect-failed', pickup: 'pickup-failed', 'not-allowed': 'not-allowed' }[m.message] || 'failed'), 'danger');
         break;
     }
   }
@@ -206,29 +227,86 @@
     }
   }
 
+  function nameOfNumber(number) {
+    if (!number) { return null; }
+    var hit = colleagues.filter(function (p) { return p.extension === number; })[0] || groupDir.filter(function (g) { return g.extension === number; })[0];
+    return hit ? hit.name : null;
+  }
+
   function createCard(call) {
     var card = $('[data-call-template]', root).content.firstElementChild.cloneNode(true);
     card.setAttribute('data-leg', call.leg);
     $('[data-call-avatar]', card).textContent = initials(call.name || call.number);
     $('[data-call-name]', card).textContent = call.name || call.number || text('unknown');
     $('[data-call-number]', card).textContent = call.name ? call.number || '' : '';
+    // the number that was called, when it is not my own extension (a group, another number of mine)
+    if (call.called && (!me || call.called !== me.extension)) {
+      var forLine = $('[data-call-for]', card);
+      var calledName = nameOfNumber(call.called);
+      forLine.textContent = text('for').replace('{0}', calledName ? call.called + ' ' + calledName : call.called);
+      forLine.hidden = false;
+    }
+
     root.prepend(card);
     call.card = card;
     root.classList.add('has-calls');
+    emit('calls');
     return card;
   }
 
-  function setCardState(call, key, tone) {
-    var pill = $('[data-call-state]', call.card);
-    pill.textContent = text(key);
-    pill.className = 'mat-pill mat-pill--' + (tone || 'plain');
-    var active = key === 'connected' || key === 'held' || key === 'remote-held';
-    $('[data-call-ringing]', call.card).hidden = !(call.incoming && !call.answered);
-    $('[data-call-active]', call.card).hidden = !(call.answered || !call.incoming);
-    $('[data-call-mute]', call.card).disabled = !active;
-    $('[data-call-hold]', call.card).disabled = !active;
-    $('[data-call-keypad]', call.card).disabled = !active;
-    $('[data-call-transfer]', call.card).disabled = !active;
+  // The state of a card: incoming (rings here), outgoing (dialling, ringing there), connected, held, remote-held, ended.
+  function setCardState(call, key) {
+    var c = call.card;
+    var ended = key === 'ended';
+    var ringingHere = call.incoming && !call.answered && !ended;
+    var talking = key === 'connected' || key === 'held' || key === 'remote-held';
+    var kind = ringingHere ? text('incoming')
+      : (!call.incoming && !call.answered && !ended) ? text('outgoing') + (key === 'ringing' ? ' · ' + text('ringing') : '')
+      : text(key);
+    $('[data-call-kind]', c).textContent = kind;
+    c.setAttribute('data-state', ringingHere ? 'incoming' : key);
+    $('[data-call-accept]', c).hidden = !ringingHere;
+    $('[data-call-reject]', c).hidden = !ringingHere;
+    $('[data-call-hangup]', c).hidden = ringingHere || ended;
+    $('[data-call-mute]', c).hidden = ringingHere || ended;
+    $('[data-call-mute]', c).disabled = !talking;
+    $('[data-call-tools-ringing]', c).hidden = !ringingHere;
+    $('[data-call-tools-active]', c).hidden = ringingHere || ended;
+    ['[data-call-hold]', '[data-call-keypad]', '[data-call-transfer]'].forEach(function (sel) { $(sel, c).disabled = !talking; });
+    if (ended) {
+      closeTarget(call);
+      $('[data-call-pad]', c).hidden = true;
+    }
+  }
+
+  // The field for the target of a redirect (a call that rings here) or a transfer (a call in progress).
+  function openTarget(call, mode) {
+    var form = $('[data-call-target]', call.card);
+    call.targetMode = mode;
+    form.hidden = false;
+    $('[data-call-target-go]', form).textContent = text(mode === 'deflect' ? 'redirect-go' : 'transfer-go');
+    var input = $('[data-call-target-input]', form);
+    input.value = '';
+    if (!call.suggest) {
+      call.suggest = suggest(input, $('[data-suggest-list]', form), function (number) { submitTarget(call, number); });
+      form.addEventListener('submit', function (e) { e.preventDefault(); submitTarget(call, call.suggest.pick()); });
+    }
+
+    input.focus();
+  }
+
+  function closeTarget(call) {
+    var form = call.card && $('[data-call-target]', call.card);
+    if (form) { form.hidden = true; }
+    if (call.suggest) { call.suggest.close(); }
+    call.targetMode = null;
+  }
+
+  function submitTarget(call, number) {
+    number = String(number || '').trim();
+    if (!number || !calls[call.leg] || !call.targetMode) { return; }
+    send({ t: call.targetMode === 'deflect' ? 'deflect' : 'transfer', leg: call.leg, number: number });
+    closeTarget(call);
   }
 
   function peer(call) {
@@ -267,10 +345,10 @@
   }
 
   function incoming(m) {
-    var call = { leg: m.leg, incoming: true, number: m.number, name: m.name, offer: m.sdp, answered: false };
+    var call = { leg: m.leg, incoming: true, number: m.number, name: m.name, called: m.called, offer: m.sdp, answered: false };
     calls[m.leg] = call;
     createCard(call);
-    setCardState(call, 'incoming', 'warn');
+    setCardState(call, 'incoming');
     if (Date.now() < pickupUntil) {
       pickupUntil = 0;
       accept(call);
@@ -285,7 +363,7 @@
     if (call.answered) { return; }
     call.answered = true;
     stopTone(call);
-    setCardState(call, 'connected', 'ok');
+    setCardState(call, 'connected');
     answerOffer(call, call.offer).then(function (sdp) {
       send({ t: 'answer', leg: call.leg, sdp: sdp });
     }).catch(function () {
@@ -296,10 +374,10 @@
   }
 
   function outgoing(m) {
-    var call = { leg: m.leg, incoming: false, number: m.number, name: nameOf(m.number), answered: false };
+    var call = { leg: m.leg, incoming: false, number: m.number, name: nameOfNumber(m.number), answered: false };
     calls[m.leg] = call;
     createCard(call);
-    setCardState(call, 'outgoing', 'info');
+    setCardState(call, 'outgoing');
     answerOffer(call, m.sdp).then(function (sdp) {
       send({ t: 'answer', leg: call.leg, sdp: sdp });
     }).catch(function () {
@@ -309,25 +387,20 @@
     });
   }
 
-  function nameOf(number) {
-    var person = colleagues.filter(function (p) { return p.extension && p.extension === number; })[0];
-    return person ? person.name : null;
-  }
-
   function state(leg, value) {
     var call = calls[leg];
     if (!call) { return; }
     if (value === 'ringing') {
-      setCardState(call, 'ringing', 'warn');
+      setCardState(call, 'ringing');
       if (!call.incoming && !call.tone) { call.tone = ringback(); }
     } else if (value === 'connected') {
       stopTone(call);
       call.answered = true;
       call.connectedAt = call.connectedAt || Date.now();
-      setCardState(call, 'connected', 'ok');
+      setCardState(call, 'connected');
       startTimer(call);
     } else if (value === 'held' || value === 'remote-held') {
-      setCardState(call, value, 'busy');
+      setCardState(call, value);
     }
   }
 
@@ -358,11 +431,11 @@
       if (reason === '486') { busyTone(); }
     }
 
+    // a call that rang here and was not taken: the bell has something new
+    if (call.incoming && !call.answered) { setTimeout(function () { document.dispatchEvent(new CustomEvent('mp:bell')); }, 1500); }
+    emit('calls');
     if (call.card) {
-      setCardState(call, 'ended', 'plain');
-      $('[data-call-ringing]', call.card).hidden = true;
-      $('[data-call-active]', call.card).hidden = true;
-      $('[data-call-pad]', call.card).hidden = true;
+      setCardState(call, 'ended');
       setTimeout(function () {
         if (call.card.parentNode) { call.card.parentNode.removeChild(call.card); }
         root.classList.toggle('has-calls', !!$('[data-call]', root));
@@ -378,6 +451,8 @@
     // The microphone before the call: the browser asks once, and the audio is ready when the server offers.
     microphone().then(function () {
       send({ t: 'dial', number: number });
+      lastDialled = number;
+      emit('dialled', number);
     }).catch(function () { toast(text('mic-denied'), 'danger'); });
   }
 
@@ -409,6 +484,10 @@
     if (t.closest('[data-call-accept]')) { accept(call); }
     else if (t.closest('[data-call-reject]')) { send({ t: 'reject', leg: call.leg }); endCall(call.leg, null); }
     else if (t.closest('[data-call-hangup]')) { send({ t: 'hangup', leg: call.leg }); endCall(call.leg, null); }
+    else if (t.closest('[data-call-redirect]')) { if (call.targetMode) { closeTarget(call); } else { openTarget(call, 'deflect'); } }
+    else if (t.closest('[data-call-tomailbox]')) { send({ t: 'tomailbox', leg: call.leg }); }
+    else if (t.closest('[data-call-transfer]')) { if (call.targetMode) { closeTarget(call); } else { openTarget(call, 'transfer'); } }
+    else if (t.closest('[data-call-target-cancel]')) { closeTarget(call); }
     else if (t.closest('[data-call-mute]')) {
       var mute = t.closest('[data-call-mute]');
       var muted = mute.getAttribute('aria-pressed') !== 'true';
@@ -427,13 +506,6 @@
       var digit = t.closest('[data-dtmf]').getAttribute('data-dtmf');
       dtmfTone(digit);
       send({ t: 'dtmf', leg: call.leg, digit: digit });
-    } else if (t.closest('[data-call-transfer]')) {
-      var ask = window.MatUi && window.MatUi.prompt
-        ? window.MatUi.prompt(text('transfer-prompt'), { title: text('transfer-title') })
-        : Promise.resolve(null);
-      ask.then(function (number) {
-        if (number) { send({ t: 'transfer', leg: call.leg, number: String(number) }); }
-      });
     }
   });
 
@@ -461,6 +533,133 @@
     if (connectedCall() && !leaving) { e.preventDefault(); e.returnValue = ''; }
   });
 
+  // ================================================================================================ search
+
+  // Colleagues and groups by name (from the second letter) or by extension (from the first digit), at most eight.
+  function search(query) {
+    var q = String(query || '').trim();
+    var lower = q.toLowerCase();
+    var digits = /^[0-9]+$/.test(q);
+    if (!digits && lower.length < 2) { return []; }
+    var match = function (x) { return digits ? String(x.extension || '').indexOf(q) === 0 : String(x.name || '').toLowerCase().indexOf(lower) >= 0; };
+    var people = colleagues.filter(function (p) { return p.extension && match(p); })
+      .map(function (p) { return { kind: 'user', id: p.id, name: p.name, extension: p.extension, state: presence[p.id] || 'offline' }; });
+    var teams = groupDir.filter(function (g) { return g.extension && match(g); })
+      .map(function (g) { return { kind: 'group', id: g.id, name: g.name, extension: g.extension }; });
+    return people.concat(teams).slice(0, 8);
+  }
+
+  var suggestCount = 0;
+  var NUMBER = /^[+0-9*#][0-9*#\s/-]*$/;
+
+  // A field that suggests while one types (an ARIA combobox): the number as typed ("dial 0301234"), colleagues with their state, groups. Arrow keys move,
+  // Enter takes the marked entry (or what was typed), Escape closes. onPick(number, entry).
+  function suggest(input, list, onPick) {
+    var items = [];
+    var active = -1;
+    var id = 'mp-suggest-' + (++suggestCount);
+    list.id = id;
+    input.setAttribute('aria-controls', id);
+
+    function numberOf(item) { return item.kind === 'number' ? item.number : item.extension; }
+
+    function mark() {
+      Array.prototype.forEach.call(list.children, function (li, i) { li.setAttribute('aria-selected', i === active ? 'true' : 'false'); });
+      if (active >= 0) { input.setAttribute('aria-activedescendant', id + '-' + active); } else { input.removeAttribute('aria-activedescendant'); }
+    }
+
+    function close() {
+      list.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    }
+
+    function row(item, i) {
+      var li = document.createElement('li');
+      li.className = 'mp-suggest__item';
+      li.id = id + '-' + i;
+      li.setAttribute('role', 'option');
+      li.setAttribute('data-index', i);
+      var lead = document.createElement('span');
+      lead.className = 'mat-avatar mat-avatar--sm';
+      lead.setAttribute('aria-hidden', 'true');
+      var body = document.createElement('span');
+      body.className = 'mp-suggest__body';
+      var title = document.createElement('span');
+      title.className = 'mp-suggest__title';
+      var sub = document.createElement('span');
+      sub.className = 'mp-suggest__sub';
+      if (item.kind === 'number') {
+        lead.appendChild(icon('phone'));
+        title.textContent = text('dial').replace('{0}', item.number);
+      } else if (item.kind === 'user') {
+        lead.textContent = initials(item.name);
+        var dot = document.createElement('span');
+        dot.className = 'mat-avatar__status' + (presenceTone(item.state) ? ' mat-avatar__status--' + presenceTone(item.state) : '');
+        lead.appendChild(dot);
+        title.textContent = item.name;
+        sub.textContent = text('ext') + ' ' + item.extension + ' · ' + presenceText(item.state);
+      } else {
+        lead.appendChild(icon('layers'));
+        title.textContent = item.name;
+        sub.textContent = text('group') + ' · ' + text('ext') + ' ' + item.extension;
+      }
+
+      body.appendChild(title);
+      if (sub.textContent) { body.appendChild(sub); }
+      li.appendChild(lead);
+      li.appendChild(body);
+      return li;
+    }
+
+    function render() {
+      var q = input.value.trim();
+      items = q ? search(q) : [];
+      if (NUMBER.test(q)) { items.unshift({ kind: 'number', number: q.replace(/[\s/-]+/g, '') }); }
+      list.textContent = '';
+      items.forEach(function (item, i) { list.appendChild(row(item, i)); });
+      active = items.length ? 0 : -1;
+      mark();
+      list.hidden = items.length === 0;
+      input.setAttribute('aria-expanded', items.length ? 'true' : 'false');
+    }
+
+    function take(item) {
+      close();
+      onPick(numberOf(item), item);
+    }
+
+    input.addEventListener('input', render);
+    input.addEventListener('focus', function () { if (input.value.trim()) { render(); } });
+    input.addEventListener('blur', function () { setTimeout(close, 150); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!items.length) { return; }
+        e.preventDefault();
+        if (list.hidden) { list.hidden = false; input.setAttribute('aria-expanded', 'true'); }
+        active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        mark();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!list.hidden && active >= 0 && items[active]) { take(items[active]); } else if (input.value.trim()) { close(); onPick(input.value.trim(), null); }
+      } else if (e.key === 'Escape') {
+        if (!list.hidden) { close(); } else { input.value = ''; }
+        e.stopPropagation();
+      }
+    });
+    list.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    list.addEventListener('click', function (e) {
+      var li = e.target.closest('[data-index]');
+      if (li) { take(items[+li.getAttribute('data-index')]); }
+    });
+
+    return {
+      close: close,
+      refresh: render,
+      pick: function () { var item = list.hidden ? null : items[active]; return item ? numberOf(item) : input.value.trim(); },
+    };
+  }
+
   // ================================================================================================ start
 
   window.MpPhone = {
@@ -469,9 +668,18 @@
     send: send,
     dtmf: function (digit) { dtmfTone(digit); },
     on: on,
+    search: search,
+    suggest: suggest,
+    initials: initials,
+    presenceTone: presenceTone,
+    presenceText: presenceText,
     presence: function (id) { return presence[id] || 'offline'; },
     me: function () { return me; },
     groups: function () { return groups; },
+    colleague: function (id) { return colleagues.filter(function (p) { return p.id === id; })[0] || null; },
+    vips: function () { return vips; },
+    lastDialled: function () { return lastDialled; },
+    ready: function () { return ready; },
     connection: function () { return connection; },
     hasCalls: function () { return Object.keys(calls).length > 0; },
     ringHere: function (value) {
@@ -494,6 +702,11 @@
     if (!data || !data.allowed) { return; }
     me = data.me;
     colleagues = data.colleagues || [];
+    groupDir = data.groups || [];
+    vips = data.vips || [];
+    lastDialled = data.lastDialled || null;
+    ready = true;
+    emit('ready');
     connect();
   }).catch(function () { /* without the server there is no phone; the page says why */ });
 })();

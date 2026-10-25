@@ -71,7 +71,7 @@ async function main() {
 
   // 3. hang up from the card on an administration page
   await pa.click('[data-call-manager] [data-call] [data-call-hangup]');
-  await pb.waitForFunction(() => !document.querySelector('[data-call] [data-call-hangup]:not([hidden])') || /Beendet|Ended/.test(document.querySelector('[data-call] [data-call-state]')?.textContent || ''), null, { timeout: 5000 });
+  await pb.waitForFunction(() => !document.querySelector('[data-call] [data-call-hangup]:not([hidden])') || /Beendet|Ended/.test(document.querySelector('[data-call] [data-call-kind]')?.textContent || ''), null, { timeout: 5000 });
   console.log('hung up from the administration');
 
   // 4. back to the phone page: it works again
