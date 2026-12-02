@@ -66,7 +66,7 @@ while the dev stack runs (the pages still work). The NAS tests need Samba (`MATP
 
 ## UI conventions
 
-- MatUi only, flat look; app classes `mp-*` in `app.css`; the accent is yellow (`[data-app="matphone"]`: `#ffd200`, text on it dark). No inline styles or scripts
+- MatUi only, the look is `airy` (`data-look` on `<html>` in every layout, MatDesign rule COLOR-12); app classes `mp-*` in `app.css`; the accent is yellow (`[data-app="matphone"]`: `#ffd200`, text on it dark). No inline styles or scripts
   (CSP `default-src 'self'`, `media-src 'self' blob:`, microphone only for the own origin). Icons from the sprite (`Ui.Icon`; own icons in `ui/mp-icons.svg`; there is no `history`, use `clock`).
 - Lists: toolbar above (search, filter, sort), table, pager directly below, actions below on the left. CRUD = list + separate edit page with Save, Back, (space) Delete.
   Several sections → tabs (with a hidden `Tab` field so a post returns to the tab). Forms are `Width = "narrow"`, the phone page `wide`.
