@@ -60,7 +60,7 @@ async function main() {
 
   // 4. B again, now in a browser without any microphone: the call still works, B hears A
   await pa.waitForTimeout(2000);
-  const plain = await chromium.launch({ channel: 'msedge', headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+  const plain = await chromium.launch({ ...__launchTarget('msedge'), headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
   const c = await plain.newContext({ locale: 'de-DE' });
   await c.addInitScript(collectPeers);
   await c.addInitScript(() => { if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError')); });
@@ -88,3 +88,20 @@ main().catch((e) => {
   console.error('FAILED:', e.message);
   process.exit(1);
 });
+
+// On Windows, Playwright's own headless shell instead of Edge/Chrome: at start-up Edge checks whether the
+// Windows account has a blank password by signing in without one, and that counts as a failed logon.
+// Playwright gives every launch a fresh profile, so every run costs one, and ten lock the account.
+// Elsewhere (CI on Linux) and without an installed headless shell the channel stays as it was.
+function __launchTarget(channel) {
+  if (process.platform !== 'win32') return { channel };
+  const fs = process.getBuiltinModule('fs'), path = process.getBuiltinModule('path');
+  const root = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
+  const shells = fs.existsSync(root) ? fs.readdirSync(root).filter(d => d.startsWith('chromium_headless_shell-')) : [];
+  shells.sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
+  for (const d of shells) {
+    const exe = path.join(root, d, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe');
+    if (fs.existsSync(exe)) return { executablePath: exe };
+  }
+  return { channel };
+}

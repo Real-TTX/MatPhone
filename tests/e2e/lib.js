@@ -69,9 +69,26 @@ async function openPhone(page) {
 const callState = (page) => page.$eval('[data-call] [data-call-kind]', (e) => e.textContent.trim()).catch(() => null);
 
 const launchOptions = {
-  channel: 'msedge',
+  ...__launchTarget('msedge'),
   headless: true,
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'],
 };
 
 module.exports = { chromium, base, admin, callee, collectPeers, audioBytes, signIn, ensureCallee, openPhone, callState, launchOptions };
+
+// On Windows, Playwright's own headless shell instead of Edge/Chrome: at start-up Edge checks whether the
+// Windows account has a blank password by signing in without one, and that counts as a failed logon.
+// Playwright gives every launch a fresh profile, so every run costs one, and ten lock the account.
+// Elsewhere (CI on Linux) and without an installed headless shell the channel stays as it was.
+function __launchTarget(channel) {
+  if (process.platform !== 'win32') return { channel };
+  const fs = process.getBuiltinModule('fs'), path = process.getBuiltinModule('path');
+  const root = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
+  const shells = fs.existsSync(root) ? fs.readdirSync(root).filter(d => d.startsWith('chromium_headless_shell-')) : [];
+  shells.sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]));
+  for (const d of shells) {
+    const exe = path.join(root, d, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe');
+    if (fs.existsSync(exe)) return { executablePath: exe };
+  }
+  return { channel };
+}
