@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace MatPhone.Pages.Account;
 
 /// <summary>
-/// "Meine Telefonie": the forwarding and "Nicht stören", the number shown, the groups to log into, the personal function keys, the PIN and the greeting of the
+/// "Meine Telefonie": the forwarding and "Nicht stören", the number shown, the groups to log into, the favourites, the personal function keys, the PIN and the greeting of the
 /// own mailbox. An administrator opens it for somebody else with ?user=5.
 /// </summary>
 public sealed class TelephonyModel(MpDbContext db, ConfigStore config, FileStoreService files) : PageModelBase
@@ -25,6 +25,13 @@ public sealed class TelephonyModel(MpDbContext db, ConfigStore config, FileStore
 
     [BindProperty]
     public List<FunctionKeyInput> Keys { get; set; } = [];
+
+    [BindProperty]
+    public List<FavouriteInput> Favourites { get; set; } = [];
+
+    public bool OwnFavourites { get; private set; }
+
+    public List<string> Categories { get; private set; } = [];
 
     public long UserId => ForUser ?? Me.Me;
 
@@ -54,8 +61,30 @@ public sealed class TelephonyModel(MpDbContext db, ConfigStore config, FileStore
 
         Input = Business.Users.ToCallSettings(user);
         Keys = await KeyTemplates.PersonalAsync(db, Me, UserId, HttpContext.RequestAborted);
+        Favourites = await Business.Favourites.EditableAsync(db, Me, UserId, HttpContext.RequestAborted);
         await PrepareAsync(user);
         return Page();
+    }
+
+    public async Task<IActionResult> OnPostFavouritesAsync()
+    {
+        var result = await Business.Favourites.SaveAsync(db, Me, UserId, Favourites, ct: HttpContext.RequestAborted);
+        if (result.Ok)
+        {
+            Flash(L["MyTelephony.Favourites.Saved"]);
+            return RedirectToPage(new { user = ForUser, tab = "favourites" });
+        }
+
+        AddErrors(result, "Favourites");
+        Tab = "favourites";
+        return await PageAgainAsync(keepFavourites: true);
+    }
+
+    public async Task<IActionResult> OnPostResetFavouritesAsync()
+    {
+        await Business.Favourites.ResetAsync(db, Me, UserId, HttpContext.RequestAborted);
+        Flash(L["MyTelephony.Favourites.ResetDone"]);
+        return RedirectToPage(new { user = ForUser, tab = "favourites" });
     }
 
     public async Task<IActionResult> OnPostCallsAsync()
@@ -146,7 +175,7 @@ public sealed class TelephonyModel(MpDbContext db, ConfigStore config, FileStore
         return RedirectToPage(new { user = ForUser, tab = "mailbox" });
     }
 
-    private async Task<IActionResult> PageAgainAsync(bool keepKeys = false)
+    private async Task<IActionResult> PageAgainAsync(bool keepKeys = false, bool keepFavourites = false)
     {
         var user = await Business.Users.LoadAsync(db, Me, UserId, HttpContext.RequestAborted);
         if (user is null)
@@ -159,6 +188,11 @@ public sealed class TelephonyModel(MpDbContext db, ConfigStore config, FileStore
             Keys = await KeyTemplates.PersonalAsync(db, Me, UserId, HttpContext.RequestAborted);
         }
 
+        if (!keepFavourites)
+        {
+            Favourites = await Business.Favourites.EditableAsync(db, Me, UserId, HttpContext.RequestAborted);
+        }
+
         await PrepareAsync(user);
         return Page();
     }
@@ -169,10 +203,13 @@ public sealed class TelephonyModel(MpDbContext db, ConfigStore config, FileStore
         Memberships = await CallGroups.MembershipsAsync(db, Me, UserId, ct);
         TemplateKeys = [.. (await KeyTemplates.EffectiveAsync(db, Me, UserId, ct: ct)).Where(k => !k.Personal)];
         Mailbox = await Business.Mailboxes.OwnAsync(db, Me, UserId, ct);
+        OwnFavourites = await Business.Favourites.HasOwnAsync(db, Me, UserId, ct);
+        Categories = await Business.Favourites.CategoriesAsync(db, Me, UserId, ct);
         OutboundNumbers = Controls.Choices.Of(await Lookups.OutboundNumbersAsync(db, Me, UserId, ct));
         People = Controls.Choices.Of(await Lookups.UsersAsync(db, Me, ct));
         Groups = Controls.Choices.Of(await Lookups.GroupsAsync(db, Me, ct));
-        var title = ForUser is null ? L["Shell.Nav.MySettings"].Value : L["MyTelephony.For", user.DisplayName].Value;
+        // the forms post ?user= with the own id too: only somebody else's page is titled with their name
+        var title = ForUser is null || ForUser == Me.UserId ? L["Shell.Nav.MySettings"].Value : L["MyTelephony.For", user.DisplayName].Value;
         Head(title, L["MyTelephony.Sub"], (title, null));
         ViewData["Width"] = "narrow";
         ViewData["ActiveHref"] = "/Account/Telephony";

@@ -59,7 +59,7 @@ public sealed class PagesTests : IClassFixture<AppFixture>
             "/Admin/Users", "/Admin/Users/Edit", $"/Admin/Users/Edit?id={ids["user"]}", "/Admin/Teams", "/Admin/Teams/Edit", $"/Admin/Teams/Edit?id={ids["team"]}",
             "/Admin/Groups", "/Admin/Groups/Edit", $"/Admin/Groups/Edit?id={ids["group"]}", "/Admin/Numbers", "/Admin/Numbers/Edit", $"/Admin/Numbers/Edit?id={ids["number"]}",
             "/Admin/Devices", "/Admin/Devices/Edit", $"/Admin/Devices/Edit?id={ids["device"]}", "/Admin/Mailboxes", "/Admin/Mailboxes/Edit", $"/Admin/Mailboxes/Edit?id={ids["mailbox"]}",
-            "/Admin/Keys", "/Admin/Keys/Edit", $"/Admin/Keys/Edit?id={ids["keys"]}", "/Admin/Lines", "/Admin/Lines/Edit", $"/Admin/Lines/Edit?id={ids["line"]}",
+            "/Admin/Keys", "/Admin/Keys/Edit", "/Admin/Favourites", "/Account/Telephony?tab=favourites", $"/Admin/Keys/Edit?id={ids["keys"]}", "/Admin/Lines", "/Admin/Lines/Edit", $"/Admin/Lines/Edit?id={ids["line"]}",
             $"/Admin/Lines/Edit?profile={ids["profile"]}", "/Admin/Profiles", "/Admin/Profiles/Edit", $"/Admin/Profiles/Edit?id={ids["profile"]}",
             "/Admin/Rules", "/Admin/Rules?direction=outbound", "/Admin/Rules/Edit", $"/Admin/Rules/Edit?id={ids["rule"]}",
             "/Admin/Logs/Calls", "/Admin/Logs/Telephony", "/Admin/Logs/Retention", "/Admin/Activity", "/Admin/Status", "/Admin/Telephony", "/Admin/Mail", "/Admin/Storage",

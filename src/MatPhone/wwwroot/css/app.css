@@ -189,6 +189,12 @@ html.is-offline .mp-needs-online { opacity: .55; }
 .mp-top__vip:hover { background: var(--mat-surface-3); }
 .mp-top__vip:focus-visible { outline: none; box-shadow: var(--mat-focus-ring); }
 .mp-top__vip.is-ringing .mat-avatar { box-shadow: 0 0 0 2px var(--mat-warning); }
+.mp-favs__title { margin: var(--mat-space-3) 0 var(--mat-space-1); font-size: var(--mat-fs-sm); font-weight: 600; color: var(--mat-text-muted); }
+.mp-favs__title:first-child { margin-top: 0; }
+.mp-star { color: var(--mat-text-muted); }
+.mp-star.is-on { color: var(--mat-warning); }
+.mp-star.is-on .mat-icon { fill: currentColor; }
+.mp-top__vip-other { background: var(--mat-surface-3); color: var(--mat-text-muted); }
 .mp-top__item { position: relative; }
 .mp-top__item[hidden] { display: none; }
 .mp-top__bell { position: relative; }

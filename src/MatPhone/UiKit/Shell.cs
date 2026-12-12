@@ -130,6 +130,7 @@ public sealed class ShellFactory(ICurrentUser user, MpDbContext db, Telephony.IP
             new(Text.T("Shell.Nav.Devices"), "/Admin/Devices", "smartphone"),
             new(Text.T("Shell.Nav.Mailboxes"), "/Admin/Mailboxes", "voicemail"),
             new(Text.T("Shell.Nav.Keys"), "/Admin/Keys", "keyboard"),
+            new(Text.T("Shell.Nav.Favourites"), "/Admin/Favourites", "star"),
         ]),
         new(Text.T("Shell.Group.Lines"),
         [

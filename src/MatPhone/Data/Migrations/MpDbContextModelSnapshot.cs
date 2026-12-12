@@ -17,7 +17,7 @@ namespace MatPhone.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -581,6 +581,65 @@ namespace MatPhone.Data.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Device");
+                });
+
+            modelBuilder.Entity("MatPhone.Data.Entities.Favourite", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("CreateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long?>("CreateUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Label")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("TargetGroupId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("TargetUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdateDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long?>("UpdateUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TargetGroupId");
+
+                    b.HasIndex("TargetUserId");
+
+                    b.HasIndex("UserId", "Position");
+
+                    b.ToTable("Favourite");
                 });
 
             modelBuilder.Entity("MatPhone.Data.Entities.FunctionKey", b =>
@@ -1381,6 +1440,9 @@ namespace MatPhone.Data.Migrations
                     b.Property<long?>("OutboundNumberId")
                         .HasColumnType("bigint");
 
+                    b.Property<bool>("OwnFavourites")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime?>("PasswordChangedDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -1624,6 +1686,30 @@ namespace MatPhone.Data.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("KeyTemplate");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MatPhone.Data.Entities.Favourite", b =>
+                {
+                    b.HasOne("MatPhone.Data.Entities.CallGroup", "TargetGroup")
+                        .WithMany()
+                        .HasForeignKey("TargetGroupId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("MatPhone.Data.Entities.User", "TargetUser")
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("MatPhone.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("TargetGroup");
+
+                    b.Navigation("TargetUser");
 
                     b.Navigation("User");
                 });

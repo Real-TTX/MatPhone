@@ -31,10 +31,21 @@
                         </span>
                         <span class="mat-item__end">@Presence.Pill(state)</span>
                     </div>
-                    @if (extension is not null && p.Id != Model.MeId)
+                    @if (p.Id != Model.MeId)
                     {
+                        var fav = Model.IsFavourite(p.Id);
                         <div class="mat-item__aside">
+                            <form method="post" asp-page-handler="Star">
+                                <input type="hidden" name="colleague" value="@p.Id" />
+                                <input type="hidden" name="on" value="@(fav ? "false" : "true")" />
+                                <input type="hidden" name="back" value="@(Request.Path + Request.QueryString)" />
+                                <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mp-star @(fav ? "is-on" : "")" aria-pressed="@(fav ? "true" : "false")"
+                                        aria-label="@L[fav ? "Favourites.Star.Remove" : "Favourites.Star.Add"]: @p.DisplayName" data-tip="@L[fav ? "Favourites.Star.Remove" : "Favourites.Star.Add"]">@Ui.Icon("star")</button>
+                            </form>
+                            @if (extension is not null)
+                            {
                             <a class="mat-btn mat-btn--secondary mat-btn--icon" href="/Phone?dial=@Uri.EscapeDataString(extension)" aria-label="@L["Directory.Call", p.DisplayName]" data-tip="@L["Phone.Call"]">@Ui.Icon("phone")</a>
+                            }
                         </div>
                     }
                 </li>

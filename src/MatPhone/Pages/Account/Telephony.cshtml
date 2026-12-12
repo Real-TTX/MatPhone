@@ -2,6 +2,7 @@
 @model MatPhone.Pages.Account.TelephonyModel
 @{
     var rows = new KeyRowsModel("personal-keys", "Keys", Model.Keys, Model.People, Model.Groups);
+    var favRows = new FavouriteRowsModel("my-favs", "Favourites", Model.Favourites, Model.People, Model.Groups, Model.Categories);
 }
 
 <mp-tabs id="my-telephony" label="@L["Shell.Nav.MySettings"]" selected="@Model.Tab">
@@ -53,6 +54,21 @@
                 </ul>
             }
         </mp-card>
+    </mp-tab>
+
+    <mp-tab id="favourites" title="@L["Phone.Top.Vips"]" icon="star" count="@Model.Favourites.Count">
+        <form class="mat-form" method="post" asp-page-handler="Favourites" asp-route-user="@Model.UserId" novalidate>
+            <mp-card title="@L["Phone.Top.Vips"]" icon="star" sub="@(Model.OwnFavourites ? L["MyTelephony.Favourites.Own"] : L["MyTelephony.Favourites.Defaults"])">
+                <partial name="_FavouriteRows" model="favRows" />
+            </mp-card>
+            <mp-buttons back-href="/Phone" back-text="@L["Shell.Nav.Phone"]" />
+        </form>
+        @if (Model.OwnFavourites)
+        {
+            <form method="post" asp-page-handler="ResetFavourites" asp-route-user="@Model.UserId" class="mat-actions">
+                <button type="submit" class="mat-btn mat-btn--ghost" data-confirm="@L["MyTelephony.Favourites.Reset.Confirm"]">@Ui.Icon("undo")<span>@L["MyTelephony.Favourites.Reset"]</span></button>
+            </form>
+        }
     </mp-tab>
 
     <mp-tab id="keys" title="@L["Phone.Keys"]" icon="keyboard">

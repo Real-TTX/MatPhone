@@ -528,6 +528,52 @@ public class FunctionKey : AuditedEntity
     public string? Number { get; set; }
 }
 
+public enum FavouriteKind
+{
+    /// <summary>A colleague: shown with the state (free, ringing, busy), a click calls or picks up.</summary>
+    User,
+
+    /// <summary>A group: a click calls its extension.</summary>
+    Group,
+
+    /// <summary>Any number (an outside contact, a door phone): a click dials it.</summary>
+    Number,
+}
+
+/// <summary>
+/// A favourite of the top bar and the phone page ("Favoriten"): a colleague, a group or a number, in a category. With a <see cref="UserId"/> it belongs to
+/// that person; without one it is one of the favourites the administration gives to everybody who has not made their own (<see cref="User.OwnFavourites"/>).
+/// Function keys stay for the desk phones; favourites are the web client's.
+/// </summary>
+public class Favourite : AuditedEntity
+{
+    public long? UserId { get; set; }
+
+    public User? User { get; set; }
+
+    /// <summary>The order within the whole list (the categories are shown in the order of their first favourite).</summary>
+    public int Position { get; set; }
+
+    /// <summary>The heading the favourite is shown under ("Team", "Kunden"); empty: without a heading.</summary>
+    public string? Category { get; set; }
+
+    public FavouriteKind Kind { get; set; } = FavouriteKind.User;
+
+    /// <summary>The name shown; empty: the name of the colleague or the group, or the number.</summary>
+    public string? Label { get; set; }
+
+    public long? TargetUserId { get; set; }
+
+    public User? TargetUser { get; set; }
+
+    public long? TargetGroupId { get; set; }
+
+    public CallGroup? TargetGroup { get; set; }
+
+    /// <summary>A number of <see cref="FavouriteKind.Number"/>, cleaned (digits, a leading plus).</summary>
+    public string? Number { get; set; }
+}
+
 public enum CallDirection
 {
     Inbound,

@@ -4,10 +4,11 @@ using MatPhone.Data;
 using MatPhone.Data.Entities;
 using MatPhone.Telephony;
 using MatPhone.UiKit;
+using Microsoft.AspNetCore.Mvc;
 
 namespace MatPhone.Pages;
 
-/// <summary>The colleagues: name, extension, teams and whether they are free right now; a call starts the web client.</summary>
+/// <summary>The colleagues: name, extension, teams and whether they are free right now; a call starts the web client, the star makes a colleague a favourite.</summary>
 public sealed class DirectoryModel(MpDbContext db, IPbxStatus pbx) : PageModelBase
 {
     private Dictionary<long, string> _extensions = [];
@@ -26,6 +27,29 @@ public sealed class DirectoryModel(MpDbContext db, IPbxStatus pbx) : PageModelBa
     public string? Extension(long id) => _extensions.TryGetValue(id, out var ext) ? ext.Split(", ")[0] : null;
 
     public List<Team> TeamsOf(long id) => _teams.TryGetValue(id, out var teams) ? teams : [];
+
+    private HashSet<long> _favourites = [];
+
+    public bool IsFavourite(long id) => _favourites.Contains(id);
+
+    /// <summary>The star: adds the colleague to the own favourites or takes them away, then back to the same list (search, filter, page).</summary>
+    public async Task<IActionResult> OnPostStarAsync(long colleague, bool on, string? back)
+    {
+        var input = new FavouriteInput { Kind = FavouriteKind.User, TargetUserId = colleague };
+        if (on)
+        {
+            if (!await Favourites.AddAsync(db, Me, Me.Me, input, HttpContext.RequestAborted))
+            {
+                FlashError(L["Favourites.NotAdded", Favourites.Max]);
+            }
+        }
+        else
+        {
+            await Favourites.RemoveAsync(db, Me, Me.Me, input, HttpContext.RequestAborted);
+        }
+
+        return LocalRedirect(back is { Length: > 0 } && back.StartsWith("/Directory", StringComparison.Ordinal) ? back : "/Directory");
+    }
 
     public async Task OnGetAsync()
     {
@@ -58,6 +82,11 @@ public sealed class DirectoryModel(MpDbContext db, IPbxStatus pbx) : PageModelBa
         Pager = result.Pager;
         People = result.Items;
         _extensions = await Business.Users.ExtensionsAsync(db, Me, People.Select(p => p.Id), ct);
+        if (Me.UserId is { } me)
+        {
+            _favourites = [.. (await Favourites.ListAsync(db, Me, me, ct)).Where(f => f.Kind == FavouriteKind.User).Select(f => f.TargetUserId!.Value)];
+        }
+
         _teams = teams.SelectMany(t => t.Members.Select(m => (m.UserId, Team: t))).GroupBy(x => x.UserId).ToDictionary(g => g.Key, g => g.Select(x => x.Team).ToList());
     }
 }

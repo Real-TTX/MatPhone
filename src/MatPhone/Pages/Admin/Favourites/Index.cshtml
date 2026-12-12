@@ -1,0 +1,13 @@
+@page
+@model MatPhone.Pages.Admin.Favourites.IndexModel
+@{
+    var rows = new FavouriteRowsModel("default-favs", "Input", Model.Input, Model.People, Model.Groups, Model.Categories);
+}
+
+<form class="mat-form" method="post" novalidate>
+    <mp-summary />
+    <mp-card title="@L["Phone.Top.Vips"]" icon="star" sub="@L["Favourites.Defaults.Sub", Model.OwnLists]">
+        <partial name="_FavouriteRows" model="rows" />
+    </mp-card>
+    <mp-buttons back-href="/Admin/Users" back-text="@L["Shell.Nav.Users"]" />
+</form>

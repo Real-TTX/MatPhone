@@ -41,6 +41,8 @@ public class MpDbContext(DbContextOptions<MpDbContext> options, ICurrentUser cur
 
     public DbSet<FunctionKey> FunctionKey => Set<FunctionKey>();
 
+    public DbSet<Favourite> Favourite => Set<Favourite>();
+
     public DbSet<CallRecord> CallRecord => Set<CallRecord>();
 
     public DbSet<CallParticipant> CallParticipant => Set<CallParticipant>();
@@ -172,6 +174,17 @@ public class MpDbContext(DbContextOptions<MpDbContext> options, ICurrentUser cur
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.TargetUser).WithMany().HasForeignKey(x => x.TargetUserId).OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.TargetGroup).WithMany().HasForeignKey(x => x.TargetGroupId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<Favourite>(e =>
+        {
+            e.HasIndex(x => new { x.UserId, x.Position });
+            e.Property(x => x.Category).HasMaxLength(40);
+            e.Property(x => x.Label).HasMaxLength(40);
+            e.Property(x => x.Number).HasMaxLength(40);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.TargetUser).WithMany().HasForeignKey(x => x.TargetUserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.TargetGroup).WithMany().HasForeignKey(x => x.TargetGroupId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<CallRecord>(e =>

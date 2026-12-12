@@ -48,6 +48,9 @@
   "Labels.KeyKind.DoNotDisturb": { "en": "Do not disturb", "de": "Nicht stören" },
   "Labels.KeyKind.Forward": { "en": "Forwarding", "de": "Umleitung" },
   "Labels.KeyKind.Mailbox": { "en": "Mailbox", "de": "Mailbox" },
+  "Labels.FavouriteKind.User": { "en": "Colleague", "de": "Kollege" },
+  "Labels.FavouriteKind.Group": { "en": "Group", "de": "Gruppe" },
+  "Labels.FavouriteKind.Number": { "en": "Number", "de": "Rufnummer" },
 
   "Labels.CallDirection.Inbound": { "en": "Inbound", "de": "Eingehend" },
   "Labels.CallDirection.Outbound": { "en": "Outbound", "de": "Ausgehend" },

@@ -29,7 +29,8 @@
      data-text-presence-idle="@L["Labels.Presence.Idle"]" data-text-presence-ringing="@L["Labels.Presence.Ringing"]" data-text-presence-busy="@L["Labels.Presence.Busy"]"
      data-text-presence-dnd="@L["Labels.Presence.DoNotDisturb"]" data-text-presence-offline="@L["Labels.Presence.Offline"]"
      data-text-call="@L["Phone.Call"]" data-text-pickup="@L["Phone.Pickup"]" data-text-group-on="@L["Phone.Group.On"]" data-text-group-off="@L["Phone.Group.Off"]"
-     data-text-ext="@L["Phone.Extension"]" data-text-missed="@L["Labels.CallResult.Missed"]">
+     data-text-ext="@L["Phone.Extension"]" data-text-missed="@L["Labels.CallResult.Missed"]"
+     data-text-star-add="@L["Favourites.Star.Add"]" data-text-star-remove="@L["Favourites.Star.Remove"]" data-text-group="@L["Favourites.Kind.Group"]">
 
     <div class="mp-phone__main">
         <section class="mat-card mp-dial" aria-labelledby="dial-title">
@@ -55,6 +56,15 @@
                 </form>
             </div>
         </section>
+
+        <section class="mat-card" aria-labelledby="fav-title">
+            <div class="mat-card__head">@Ui.Icon("star")<h2 class="mat-card__title" id="fav-title">@L["Phone.Top.Vips"]</h2><a class="mat-card__action" href="/Account/Telephony?tab=favourites">@L["Favourites.Edit"]</a></div>
+            <div class="mat-card__body">
+                <div class="mp-favs" data-favs></div>
+                <p class="mat-muted" data-favs-empty hidden>@L["Favourites.None.Phone"]</p>
+            </div>
+        </section>
+
     </div>
 
     <div class="mp-phone__side">

@@ -37,6 +37,7 @@
   "Shell.Nav.Devices": { "en": "Devices", "de": "Geräte" },
   "Shell.Nav.Mailboxes": { "en": "Mailboxes", "de": "Mailboxen" },
   "Shell.Nav.Keys": { "en": "Function keys", "de": "Funktionstasten" },
+  "Shell.Nav.Favourites": { "en": "Favourites", "de": "Favoriten" },
   "Shell.Nav.Lines": { "en": "Lines", "de": "Leitungen" },
   "Shell.Nav.Profiles": { "en": "Provider profiles", "de": "Provider-Profile" },
   "Shell.Nav.Rules": { "en": "Rules", "de": "Regeln" },

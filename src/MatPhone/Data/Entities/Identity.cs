@@ -51,6 +51,9 @@ public class User : AuditedEntity, ISoftDeletable
     /// <summary>The function keys of the person (its devices may have their own).</summary>
     public long? KeyTemplateId { get; set; }
 
+    /// <summary>The person keeps an own list of favourites; false: the favourites the administration gives to everybody are shown.</summary>
+    public bool OwnFavourites { get; set; }
+
     /// <summary>A call that nobody took goes to the mailbox of the person.</summary>
     public bool MailboxOnNoAnswer { get; set; } = true;
 

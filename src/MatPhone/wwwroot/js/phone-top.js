@@ -1,7 +1,7 @@
 /* MatPhone: the telephony of the top bar (_TopPhone.cshtml), part of the shell like the phone itself (phone-core.js, window.MpPhone):
    - the search that dials: colleagues and groups by name or extension, or the number as typed; Enter calls (a colleague whose phone rings is picked up);
    - redial: the number dialled last;
-   - the favourites: the people on the own busy lamp keys, with their state; a click calls them (or picks up their ringing call);
+   - the favourites (the first eight; own, else those of the administration): colleagues with their state, groups, numbers; a click calls (or picks up a ringing call);
    - the bell: the calls missed in the last days and the new mailbox messages; what was seen is remembered in this browser (localStorage);
    - my state: an avatar with a dot; its panel switches "do not disturb", ringing in this window, the own groups, and ends a forwarding.
    The panels (bell, my state) open below their button and close with Escape or a click elsewhere. Every text is a data-text-* of the partial. */
@@ -201,24 +201,29 @@
 
   // ---------------------------------------------------------------------------------------------- the favourites
 
+  // The first eight favourites (the phone page shows all of them in their categories): a colleague with the state, a group or a number without.
   function renderVips() {
     var box = $('[data-top-vips]');
     box.textContent = '';
-    phone.vips().forEach(function (v) {
-      var person = phone.colleague(v.id);
-      var name = v.label || (person && person.name) || '';
-      var state = phone.presence(v.id);
+    phone.favourites().slice(0, 8).forEach(function (v, i) {
+      var person = v.kind === 'User' ? phone.colleague(v.id) : null;
+      var group = v.kind === 'Group' ? phone.group(v.group) : null;
+      var name = v.label || (person && person.name) || (group && group.name) || v.number || '';
+      var state = v.kind === 'User' ? phone.presence(v.id) : null;
       var b = el('button', 'mp-top__vip');
       b.type = 'button';
       b.setAttribute('role', 'listitem');
-      b.setAttribute('data-vip', v.id);
-      var label = name + ' · ' + phone.presenceText(state);
+      b.setAttribute('data-vip', i);
+      var label = state ? name + ' · ' + phone.presenceText(state) : name + (group && group.extension ? ' · ' + group.extension : v.number && v.number !== name ? ' · ' + v.number : '');
       b.setAttribute('aria-label', label);
       b.setAttribute('data-tip', label);
       var avatar = el('span', 'mat-avatar mat-avatar--sm', phone.initials(name));
       avatar.setAttribute('aria-hidden', 'true');
-      var dot = el('span', 'mat-avatar__status' + (phone.presenceTone(state) ? ' mat-avatar__status--' + phone.presenceTone(state) : ''));
-      avatar.appendChild(dot);
+      if (state) {
+        avatar.appendChild(el('span', 'mat-avatar__status' + (phone.presenceTone(state) ? ' mat-avatar__status--' + phone.presenceTone(state) : '')));
+      } else {
+        avatar.classList.add('mp-top__vip-other');
+      }
       b.appendChild(avatar);
       if (state === 'ringing') { b.classList.add('is-ringing'); }
       box.appendChild(b);
@@ -229,9 +234,8 @@
   $('[data-top-vips]').addEventListener('click', function (e) {
     var b = e.target.closest('[data-vip]');
     if (!b) { return; }
-    var id = +b.getAttribute('data-vip');
-    var person = phone.colleague(id);
-    if (phone.presence(id) === 'ringing') { phone.pickup(id); } else if (person && person.extension) { phone.dial(person.extension); }
+    var f = phone.favourites()[+b.getAttribute('data-vip')];
+    if (f) { phone.callFavourite(f); }
   });
 
   // ---------------------------------------------------------------------------------------------- my state
@@ -315,6 +319,7 @@
 
   phone.on('ready', start);
   phone.on('presence', function () { renderVips(); renderMe(); });
+  phone.on('favourites', renderVips);
   phone.on('me', function () { renderMe(); loadBell(); });
   phone.on('connection', renderMe);
   phone.on('dialled', renderRedial);

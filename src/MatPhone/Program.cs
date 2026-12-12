@@ -340,16 +340,58 @@ app.MapGet("/api/phone", async (HttpContext http, MpDbContext db, ICurrentUser u
     var colleagues = await Users.DirectoryAsync(db, actor, ct);
     var groups = await CallGroups.DirectoryAsync(db, actor, ct);
     var keys = await KeyTemplates.EffectiveAsync(db, actor, me, ct: ct);
+    var favourites = await Favourites.ListAsync(db, actor, me, ct);
     return Results.Ok(new
     {
         allowed = true,
         me = new { id = me, name = person.DisplayName, extension = await Users.PrimaryExtensionAsync(db, me, ct), dnd = person.DoNotDisturb, forward = person.ForwardAlways },
         colleagues = colleagues.Where(c => c.Id != me).Select(c => new { id = c.Id, name = c.Name, extension = c.Extension }),
         groups = groups.Where(g => g.Extension is not null).Select(g => new { id = g.Id, name = g.Name, extension = g.Extension }),
-        // the people on the busy lamp keys are the VIPs of the top bar (in the order of the keys)
-        vips = keys.Where(k => k.Kind == KeyKind.BusyLamp && k.TargetUserId is not null && k.TargetUserId != me).Select(k => new { id = k.TargetUserId, label = k.Label }).DistinctBy(k => k.id).Take(8),
+        // the favourites (own, else those of the administration); without any, the people on the busy lamp keys, as before there were favourites
+        favourites = favourites.Count > 0
+            ? favourites.Select(f => new { kind = f.Kind.ToString(), id = f.TargetUserId, group = f.TargetGroupId, number = f.Number, label = f.Label, category = f.Category })
+            : keys.Where(k => k.Kind == KeyKind.BusyLamp && k.TargetUserId is not null && k.TargetUserId != me).DistinctBy(k => k.TargetUserId)
+                .Select(k => new { kind = nameof(FavouriteKind.User), id = k.TargetUserId, group = (long?)null, number = (string?)null, label = k.Label, category = (string?)null }),
         lastDialled = await CallLog.LastDialledAsync(db, actor, ct),
         prefix = config.Current.Telephony.OutsideLinePrefix,
+    });
+}).RequireAuthorization("SignedIn");
+
+// The star of a colleague, a group or a number: adds it to the own favourites (kind=User&id=5, kind=Group&id=2, kind=Number&number=+4930...) or (remove=1)
+// takes it away. The first change starts the own list from the favourites of the administration. Answers the favourites as /api/phone has them.
+app.MapPost("/api/phone/favourites", async (HttpContext http, IAntiforgery antiforgery, MpDbContext db, ICurrentUser user) =>
+{
+    await antiforgery.ValidateRequestAsync(http);
+    var form = http.Request.Form;
+    if (!Enum.TryParse<FavouriteKind>(form["kind"].ToString(), out var kind))
+    {
+        return Results.BadRequest();
+    }
+
+    long? id = long.TryParse(form["id"].ToString(), out var n) ? n : null;
+    var input = new FavouriteInput
+    {
+        Kind = kind,
+        TargetUserId = kind == FavouriteKind.User ? id : null,
+        TargetGroupId = kind == FavouriteKind.Group ? id : null,
+        Number = kind == FavouriteKind.Number ? form["number"].ToString() : null,
+        Label = form["label"].ToString() is { Length: > 0 and <= 40 } label ? label : null,
+    };
+    var actor = Actor.From(user);
+    var ct = http.RequestAborted;
+    if (form["remove"] == "1")
+    {
+        await Favourites.RemoveAsync(db, actor, actor.Me, input, ct);
+    }
+    else if (!await Favourites.AddAsync(db, actor, actor.Me, input, ct))
+    {
+        return Results.BadRequest(new { error = Text.T("Favourites.NotAdded", Favourites.Max) });
+    }
+
+    var list = await Favourites.ListAsync(db, actor, actor.Me, ct);
+    return Results.Ok(new
+    {
+        favourites = list.Select(f => new { kind = f.Kind.ToString(), id = f.TargetUserId, group = f.TargetGroupId, number = f.Number, label = f.Label, category = f.Category }),
     });
 }).RequireAuthorization("SignedIn");
 

@@ -24,7 +24,7 @@
   var groups = [];            // my groups { id, name, number, on }
   var colleagues = [];        // { id, name, extension }: the names on the cards and the search
   var groupDir = [];          // { id, name, extension }: every group with an internal number (the search)
-  var vips = [];              // { id, label }: the favourites of the top bar
+  var favourites = [];        // { kind: User | Group | Number, id, group, number, label, category }: the favourites (top bar, phone page)
   var lastDialled = null;     // the redial button
   var ready = false;          // /api/phone answered: the phone may be used here
   var socket = null;
@@ -37,7 +37,7 @@
 
   // ================================================================================================ listeners of the pages
 
-  var listeners = { ready: [], presence: [], me: [], connection: [], dialled: [], calls: [] };
+  var listeners = { ready: [], presence: [], me: [], connection: [], dialled: [], calls: [], favourites: [] };
   function on(kind, fn) {
     listeners[kind].push(fn);
     return function () { listeners[kind] = listeners[kind].filter(function (f) { return f !== fn; }); };
@@ -660,6 +660,57 @@
     };
   }
 
+  // ================================================================================================ favourites
+
+  function sameFavourite(f, kind, key) {
+    if (f.kind !== kind) { return false; }
+    return kind === 'User' ? f.id === key : kind === 'Group' ? f.group === key : f.number === String(key).replace(/[^0-9+*#]/g, '');
+  }
+
+  function isFavourite(kind, key) { return favourites.some(function (f) { return sameFavourite(f, kind, key); }); }
+
+  // The star: adds a colleague (kind User, key = id), a group (Group, id) or a number (Number, the number) to the own favourites, or takes it away.
+  function setFavourite(kind, key, on, label) {
+    var meta = document.querySelector('meta[name="mp-csrf"]');
+    var body = new FormData();
+    body.append('kind', kind);
+    if (kind === 'Number') { body.append('number', key); } else { body.append('id', key); }
+    if (label) { body.append('label', label); }
+    if (!on) { body.append('remove', '1'); }
+    return fetch('/api/phone/favourites', { method: 'POST', credentials: 'same-origin', headers: { 'RequestVerificationToken': meta ? meta.content : '' }, body: body })
+      .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
+      .then(function (res) {
+        if (!res.ok) { toast(res.data && res.data.error || text('favourite-failed'), 'error'); return false; }
+        favourites = res.data.favourites || [];
+        emit('favourites');
+        toast(text(on ? 'favourite-added' : 'favourite-removed'), 'success');
+        return true;
+      })
+      .catch(function () { toast(text('favourite-failed'), 'error'); return false; });
+  }
+
+  // A click on a favourite: a colleague is called (a ringing call of theirs is picked up), a group or a number is dialled.
+  function callFavourite(f) {
+    if (f.kind === 'User') {
+      var person = colleagues.filter(function (p) { return p.id === f.id; })[0];
+      if ((presence[f.id] || 'offline') === 'ringing') { pickup(f.id); } else if (person && person.extension) { dial(person.extension); }
+    } else if (f.kind === 'Group') {
+      var g = groupDir.filter(function (x) { return x.id === f.group; })[0];
+      if (g && g.extension) { dial(g.extension); }
+    } else if (f.number) {
+      dial(f.number);
+    }
+  }
+
+  // A page may have changed the favourites (the star of the directory, the editor of "Meine Telefonie"): read them again after every page of the shell.
+  document.addEventListener('mp:page', function () {
+    if (!ready) { return; }
+    fetch('/api/phone', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      if (!data || !data.allowed) { return; }
+      if (JSON.stringify(data.favourites || []) !== JSON.stringify(favourites)) { favourites = data.favourites || []; emit('favourites'); }
+    }).catch(function () { /* the next page tries again */ });
+  });
+
   // ================================================================================================ start
 
   window.MpPhone = {
@@ -677,7 +728,11 @@
     me: function () { return me; },
     groups: function () { return groups; },
     colleague: function (id) { return colleagues.filter(function (p) { return p.id === id; })[0] || null; },
-    vips: function () { return vips; },
+    favourites: function () { return favourites; },
+    isFavourite: isFavourite,
+    setFavourite: setFavourite,
+    callFavourite: callFavourite,
+    group: function (id) { return groupDir.filter(function (g) { return g.id === id; })[0] || null; },
     lastDialled: function () { return lastDialled; },
     ready: function () { return ready; },
     connection: function () { return connection; },
@@ -703,7 +758,7 @@
     me = data.me;
     colleagues = data.colleagues || [];
     groupDir = data.groups || [];
-    vips = data.vips || [];
+    favourites = data.favourites || [];
     lastDialled = data.lastDialled || null;
     ready = true;
     emit('ready');

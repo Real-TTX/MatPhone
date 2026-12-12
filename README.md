@@ -53,7 +53,9 @@ Browser (WebRTC) und Provider-Leitungen verbindet. Kein Asterisk, kein FreeSWITC
 - **Telefon:** wählen, annehmen, halten, stumm, Tonwahl, weitergeben, Heranholen; Klingeln mit Benachrichtigung, Kollegen mit Status, letzte Anrufe
 - **Gespräche laufen überall weiter:** Die App lädt Seiten weich nach – man kann während eines Gesprächs durch alle Bereiche bis in die Verwaltung
   wechseln, die Anrufkarte bleibt oben rechts. Ohne Mikrofon wird trotzdem telefoniert (man hört, wird aber nicht gehört)
-- **Meine Telefonie:** Umleitungen, Nicht stören, Gruppen, persönliche Tasten, Mailbox und Ansage
+- **Favoriten** wie im UCC-Client: Kollegen (mit Status), Gruppen und beliebige Nummern, sortiert in **Kategorien**; der Stern bei Kollegen fügt hinzu,
+  die ersten acht stehen in der Kopfleiste, alle auf der Seite Telefon. Die Verwaltung gibt **Vorgabe-Favoriten** für alle, die noch keine eigenen haben
+- **Meine Telefonie:** Umleitungen, Nicht stören, Gruppen, Favoriten, persönliche Tasten, Mailbox und Ansage
 - **Protokolle:** Anrufe (mit CSV-Export), Telefonie-Log, Aktivitäten; Aufbewahrung einstellbar
 - **Status:** registrierte Telefone, Leitungen, laufende Gespräche, offene Browser
 - Installierbar als **PWA**, mit Offline-Hinweis und automatischer Wiederverbindung; **Deutsch und Englisch**, hell und dunkel
@@ -68,6 +70,8 @@ Browser (WebRTC) und Provider-Leitungen verbindet. Kein Asterisk, kein FreeSWITC
 | **Regeln** nach Zeit und Nummer | **Funktionstasten** als Vorlage |
 | ![Status](docs/images/status.png) | <img src="docs/images/mobile.png" width="260" alt="Das Telefon auf dem Handy" /> |
 | **Status** der Telefonie | Auf dem **Handy** |
+| ![Favoriten auf der Seite Telefon](docs/images/favourites.png) | ![Favoriten bearbeiten](docs/images/favourites-edit.png) |
+| **Favoriten** nach Kategorien, in der Kopfleiste die ersten acht | **Favoriten bearbeiten**: Kollege, Gruppe oder Nummer, Name, Kategorie |
 
 ## Schnellstart
 

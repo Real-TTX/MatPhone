@@ -63,6 +63,78 @@
       pill.className = 'mat-pill mat-pill--' + ({ online: 'ok', connecting: 'warn', offline: 'error' }[state] || 'plain');
     }
 
+    // ---------------------------------------------------------------------------------------------- the favourites
+
+    // The star beside a colleague: on when the colleague is one of the favourites; a click adds or removes them.
+    function star(kind, key, name) {
+      var on = phone.isFavourite(kind, key);
+      var aside = el('span', 'mat-item__aside');
+      var b = el('button', 'mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mp-star' + (on ? ' is-on' : ''));
+      b.type = 'button';
+      b.setAttribute('data-star', kind + ':' + key);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var label = (on ? text('star-remove') : text('star-add')) + ': ' + name;
+      b.setAttribute('aria-label', label);
+      b.setAttribute('data-tip', label);
+      b.appendChild(icon('star'));
+      aside.appendChild(b);
+      return aside;
+    }
+
+    // All favourites in their categories (in the order of their first favourite); a colleague with the state.
+    function renderFavourites() {
+      var box = $('[data-favs]', root);
+      box.textContent = '';
+      var order = [];
+      var byCategory = {};
+      phone.favourites().forEach(function (f, i) {
+        var c = f.category || '';
+        if (!byCategory[c]) { byCategory[c] = []; order.push(c); }
+        byCategory[c].push({ f: f, i: i });
+      });
+      order.forEach(function (c) {
+        if (c) { box.appendChild(el('h3', 'mp-favs__title', c)); }
+        var list = el('ul', 'mat-itemlist mat-itemlist--compact');
+        list.setAttribute('aria-label', c || $('#fav-title', root).textContent);
+        byCategory[c].forEach(function (x) {
+          var f = x.f;
+          var person = f.kind === 'User' ? (byId[f.id] || phone.colleague(f.id)) : null;
+          var group = f.kind === 'Group' ? phone.group(f.group) : null;
+          var name = f.label || (person && person.name) || (group && group.name) || f.number || '';
+          var li = el('li', 'mat-item');
+          var main = el('button', 'mat-item__main');
+          main.type = 'button';
+          main.setAttribute('data-fav', x.i);
+          var lead = el('span', 'mat-item__lead');
+          if (f.kind === 'User') {
+            var avatar = el('span', 'mat-avatar mat-avatar--sm', initials(name));
+            avatar.setAttribute('aria-hidden', 'true');
+            lead.appendChild(avatar);
+          } else {
+            lead.appendChild(icon(f.kind === 'Group' ? 'layers' : 'phone'));
+          }
+          var body = el('span', 'mat-item__body');
+          body.appendChild(el('span', 'mat-item__title', name));
+          var sub = f.kind === 'User' ? (person && person.extension ? text('ext') + ' ' + person.extension : '')
+            : f.kind === 'Group' ? text('group') + (group && group.extension ? ' · ' + text('ext') + ' ' + group.extension : '') : (f.number !== name ? f.number : '');
+          body.appendChild(el('span', 'mat-item__text', sub));
+          main.appendChild(lead);
+          main.appendChild(body);
+          var state = f.kind === 'User' ? presenceOf(f.id) : null;
+          if (state) {
+            var end = el('span', 'mat-item__end');
+            end.appendChild(el('span', 'mat-pill mat-pill--' + stateTone(state), stateText(state)));
+            main.appendChild(end);
+          }
+          main.setAttribute('aria-label', (state === 'ringing' ? text('pickup') : text('call')) + ': ' + name + (state ? ', ' + stateText(state) : ''));
+          li.appendChild(main);
+          list.appendChild(li);
+        });
+        box.appendChild(list);
+      });
+      $('[data-favs-empty]', root).hidden = phone.favourites().length > 0;
+    }
+
     // ---------------------------------------------------------------------------------------------- the colleagues
 
     function renderPeople() {
@@ -94,6 +166,7 @@
         main.appendChild(end);
         main.setAttribute('aria-label', (state === 'ringing' ? text('pickup') : text('call')) + ': ' + p.name + ', ' + stateText(state));
         li.appendChild(main);
+        li.appendChild(star('User', p.id, p.name));
         list.appendChild(li);
       });
       $('[data-people-empty]', root).hidden = shown.length > 0;
@@ -265,6 +338,16 @@
         return;
       }
 
+      var starButton = t.closest('[data-star]');
+      if (starButton) {
+        var parts = starButton.getAttribute('data-star').split(':');
+        starButton.disabled = true;
+        phone.setFavourite(parts[0], parts[0] === 'Number' ? parts[1] : +parts[1], !starButton.classList.contains('is-on')).then(function () { starButton.disabled = false; });
+        return;
+      }
+
+      var fav = t.closest('[data-fav]');
+      if (fav) { var f = phone.favourites()[+fav.getAttribute('data-fav')]; if (f) { phone.callFavourite(f); } return; }
       var person = t.closest('[data-person]');
       if (person) { callPerson(+person.getAttribute('data-person')); return; }
       var redial = t.closest('[data-redial]');
@@ -302,15 +385,18 @@
 
     document.addEventListener('keydown', onKey);
     var offs = [
-      phone.on('presence', function () { renderPeople(); renderKeys(); }),
+      phone.on('presence', function () { renderPeople(); renderKeys(); renderFavourites(); }),
+      phone.on('favourites', function () { renderPeople(); renderFavourites(); }),
+      phone.on('ready', function () { renderPeople(); renderFavourites(); }),
       phone.on('me', function () { renderMe(); renderKeys(); }),
-      phone.on('connection', function () { renderConnection(); renderPeople(); renderKeys(); renderMe(); }),
+      phone.on('connection', function () { renderConnection(); renderPeople(); renderKeys(); renderMe(); renderFavourites(); }),
     ];
 
     renderTeams();
     renderConnection();
     renderMe();
     renderPeople();
+    renderFavourites();
     renderKeys();
     renderRecent();
     if (data.dial) { dialInput().value = data.dial; dialInput().focus(); }

@@ -16,6 +16,7 @@ $env:MATPHONE_TEST_DB="Host=localhost;Port=16050;Username=postgres;Password=matp
 cd tests/e2e; npm install; node call.js http://localhost:6050    # two headless browsers call each other, the mailbox, a browser without microphone
 node nav.js http://localhost:6050                                # soft navigation: a call goes on through menu, administration, a saved form, Back
 node top.js http://localhost:6050                                # top bar and call cards: search + Enter, mailbox, redial, redirect, bell, DND
+node favourites.js http://localhost:6050 [--shots]               # favourites: star, top bar, editor with categories, phone page (dials are caught, never sent)
 node tools/app-icons.js                                          # wwwroot/ui/mp-icons.svg from ../MatDesign/tools/iconlib/lucide.json
 NODE_PATH=tests/e2e/node_modules node tools/icons.js             # PNG icons of the manifest from the SVGs
 dotnet ef migrations add <Name> -p src/MatPhone -s src/MatPhone -o Data/Migrations
@@ -54,8 +55,8 @@ while the dev stack runs (the pages still work). The NAS tests need Samba (`MATP
   `on("presence" | "me" | "connection")`) holds the WebSocket and the calls; the call cards are `_CallManager.cshtml` (fixed, top right). `phone.js` is only
   the phone page (dial pad, keys, colleagues, recent) on top of `MpPhone`; it is started on `mp:page` and stopped on `mp:leave`.
 - The top bar (`_TopPhone.cshtml`, `phone-top.js`, shell, never swapped) is laid out like a UCC client: the search that dials (`MpPhone.suggest`: colleagues,
-  groups, the number as typed; Enter calls, a ringing colleague is picked up), redial (`/api/phone` `lastDialled`), the favourites (the people on the own busy
-  lamp keys), the bell (`/api/phone/bell`: missed calls of 7 days + new messages; "seen" is `localStorage` `mp-bell-seen`; `mp:bell` reloads it) and my state
+  groups, the number as typed; Enter calls, a ringing colleague is picked up), redial (`/api/phone` `lastDialled`), the favourites (the first eight of
+  `/api/phone` `favourites`; without any, the people on the own busy lamp keys), the bell (`/api/phone/bell`: missed calls of 7 days + new messages; "seen" is `localStorage` `mp-bell-seen`; `mp:bell` reloads it) and my state
   (DND, ringing here, groups, forwarding off). The call card: kind and time, who, "für" the called number, round accept/decline or hang-up/mute, tools
   (ringing: redirect, mailbox; talking: hold, keypad, transfer) and an inline target field. Redirect/mailbox end the ring round through
   `ActiveCall.Redirect` (`CallManager.Deflect`); the person who sent it on gets the call as handled (`HandledBy`), not as missed.
@@ -64,6 +65,10 @@ while the dev stack runs (the pages still work). The NAS tests need Samba (`MATP
   loads in full (with a call running only after `MpPhone.confirmLeave`). A file answer is saved as a download. Page scripts set themselves up again on
   `mp:page` (`app.js` `setUp(scope)`; MatUi via `MatUi.refresh(main)`) and stop timers on `mp:leave`; reload with `MpNav.reload()`, never `location.reload()`.
   Never put an executable `<script>` into a page: only JSON blocks travel with `<main>`.
+- **Favourites** (`Business/Favourites`, table `Favourite`): colleagues, groups or numbers with a category, in order. `UserId` null = the defaults of the
+  administration (`/Admin/Favourites`), shown to everybody with `User.OwnFavourites` false; the first own change (star, editor) copies them into an own list,
+  "back to the defaults" deletes it. The star posts to `/api/phone/favourites` (header token) or, in the directory, to its `Star` handler; `phone-core.js`
+  reads them again on every `mp:page` and emits `favourites`. Function keys stay what desk phones show.
 - A form of a record must post to its record: `asp-page-handler=""` drops the query, so add `asp-route-id="@Model.Id"` (PagesTests checks it).
 - Files of the mailboxes go through `FileStoreService` (local or NAS); point at a new file with the navigation property (`AudioFile = file`), not `file.Id`:
   the row is saved with the caller's `SaveChanges`.

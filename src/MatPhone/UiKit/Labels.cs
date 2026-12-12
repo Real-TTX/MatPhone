@@ -34,6 +34,8 @@ public static class Labels
 
     public static string Of(KeyKind k) => Text.T("Labels.KeyKind." + k);
 
+    public static string Of(FavouriteKind k) => Text.T("Labels.FavouriteKind." + k);
+
     public static string Of(CallDirection d) => Text.T("Labels.CallDirection." + d);
 
     public static string Of(CallResult r) => Text.T("Labels.CallResult." + r);
