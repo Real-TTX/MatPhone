@@ -13,7 +13,7 @@ version in `scripts/matui-synced.txt`). Before changing UI read MatDesign's `CLA
 ./scripts/redeploy.ps1 -Fresh     # the same with empty volumes (setup page again)
 dotnet build MatPhone.slnx        # build locally BEFORE a redeploy: a compile error otherwise shows up as "docker compose failed"
 $env:MATPHONE_TEST_DB="Host=localhost;Port=16050;Username=postgres;Password=matphone"; dotnet test MatPhone.slnx
-cd tests/e2e; npm install; node call.js http://localhost:6050    # two headless Edge browsers call each other, the mailbox, a browser without microphone
+cd tests/e2e; npm install; node call.js http://localhost:6050    # two headless browsers call each other, the mailbox, a browser without microphone
 node nav.js http://localhost:6050                                # soft navigation: a call goes on through menu, administration, a saved form, Back
 node top.js http://localhost:6050                                # top bar and call cards: search + Enter, mailbox, redial, redirect, bell, DND
 node tools/app-icons.js                                          # wwwroot/ui/mp-icons.svg from ../MatDesign/tools/iconlib/lucide.json

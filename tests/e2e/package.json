@@ -1,7 +1,7 @@
 {
   "name": "matphone-e2e",
   "private": true,
-  "description": "Browser checks of MatPhone against a running stack (Playwright with the installed Edge or Chrome).",
+  "description": "Browser checks of MatPhone against a running stack (Playwright with its own headless shell).",
   "scripts": {
     "call": "node call.js http://localhost:6050",
     "nav": "node nav.js http://localhost:6050",
